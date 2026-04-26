@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signature Real Estate CRM</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-building-columns logo-icon"></i>
+                <h1>Signature <span class="gold-text">Real Estate</span></h1>
+            </div>
+            <button id="newLeadBtn" class="btn-primary">
+                <i class="fa-solid fa-plus"></i> Nuevo Lead
+            </button>
+        </header>
+
+        <!-- KPI Dashboard -->
+        <section class="dashboard-kpi">
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
+                <div class="kpi-info">
+                    <h3>Total Leads</h3>
+                    <p id="kpi-total">0</p>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon status-frio"><i class="fa-regular fa-eye"></i></div>
+                <div class="kpi-info">
+                    <h3>Seguimiento</h3>
+                    <p id="kpi-seguimiento">0</p>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon status-tibio"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                <div class="kpi-info">
+                    <h3>Interesados</h3>
+                    <p id="kpi-interesados">0</p>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon status-caliente"><i class="fa-regular fa-calendar-check"></i></div>
+                <div class="kpi-info">
+                    <h3>Agendados</h3>
+                    <p id="kpi-agendados">0</p>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon status-venta"><i class="fa-solid fa-handshake-simple"></i></div>
+                <div class="kpi-info">
+                    <h3>Ventas</h3>
+                    <p id="kpi-ventas">0</p>
+                </div>
+            </div>
+            <div class="kpi-card wide">
+                <div class="kpi-icon gold"><i class="fa-solid fa-sack-dollar"></i></div>
+                <div class="kpi-info">
+                    <h3>Comisión Acumulada</h3>
+                    <p id="kpi-comision">$0.00</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters -->
+        <div class="filters-bar">
+            <div class="search-box">
+                <i class="fa-solid fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Buscar por nombre o propiedad...">
+            </div>
+            <div class="sort-box">
+                <label>Ordenar por:</label>
+                <select id="sortSelect">
+                    <option value="newest">Más recientes</option>
+                    <option value="oldest">Más antiguos</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Kanban Board -->
+        <div class="kanban-board">
+            <!-- Column: Seguimiento (FRIO) -->
+            <div class="kanban-column" data-status="FRIO">
+                <div class="column-header header-frio">
+                    <h2>Seguimiento</h2>
+                    <span class="count-badge" id="count-frio">0</span>
+                </div>
+                <div class="column-content" id="col-frio">
+                    <!-- Cards go here -->
+                </div>
+            </div>
+
+            <!-- Column: Interesado (TIBIO) -->
+            <div class="kanban-column" data-status="TIBIO">
+                <div class="column-header header-tibio">
+                    <h2>Interesado</h2>
+                    <span class="count-badge" id="count-tibio">0</span>
+                </div>
+                <div class="column-content" id="col-tibio">
+                    <!-- Cards go here -->
+                </div>
+            </div>
+
+            <!-- Column: Agendado (CALIENTE) -->
+            <div class="kanban-column" data-status="CALIENTE">
+                <div class="column-header header-caliente">
+                    <h2>Agendado</h2>
+                    <span class="count-badge" id="count-caliente">0</span>
+                </div>
+                <div class="column-content" id="col-caliente">
+                    <!-- Cards go here -->
+                </div>
+            </div>
+
+            <!-- Column: Venta (VENTA) -->
+            <div class="kanban-column" data-status="VENTA">
+                <div class="column-header header-venta">
+                    <h2>Venta Cerrada</h2>
+                    <span class="count-badge" id="count-venta">0</span>
+                </div>
+                <div class="column-content" id="col-venta">
+                    <!-- Cards go here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: New Lead -->
+    <div id="leadModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Nuevo Lead</h2>
+            <form id="leadForm">
+                <div class="form-group">
+                    <label>Nombre Completo</label>
+                    <input type="text" name="NOMBRE" required>
+                </div>
+                <div class="form-group">
+                    <label>Empresa</label>
+                    <input type="text" name="EMPRESA">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="tel" name="TELEFONO" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="EMAIL">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Propiedad de Interés</label>
+                    <input type="text" name="PROPIEDAD" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Precio Estimado</label>
+                        <input type="number" name="PRECIO" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Comisión Estimada</label>
+                        <input type="number" name="COMISION" step="0.01">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea name="OBSERVACIONES" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn-submit">Guardar Lead</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

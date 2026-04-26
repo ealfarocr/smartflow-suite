@@ -1,0 +1,33 @@
+PROPIEDADES EXISTENTES (11):
+================================
+  - apartamento barrio escalante
+  - apartamento loft los yoses
+  - bodega cañas
+  - bodega curridabat
+  - bodega general
+  - bodega guácimo limón
+  - bodega san sebastián
+  - busca propiedades
+  - casa barrio dent
+  - edificio apartamentos curridabat
+  - edificio apartamentos zapote
+
+PROPIEDADES EN LEADS SIN MATCH:
+================================
+   51 leads - "Bodegas Curridabat"
+   26 leads - "Edificio Apartmentos Zapote"
+   14 leads - "Apartamento Loft"
+   13 leads - "Bodega Guácimo"
+   12 leads - "Bodegas Lindora Renta Fija"
+   11 leads - "Taller San Sebastián"
+    4 leads - "Bodegas Renta Fija"
+    3 leads - "Bodegas Coyol Gaudi"
+    1 leads - "Bodega San Sebastian"
+    1 leads - "Directo"
+    1 leads - "General"
+    1 leads - "No viene la propiedad el link del anuncio"
+    1 leads - "Busca Bodega"
+    1 leads - "Bodega grande Coyol"
+
+TOTAL LEADS SIN MATCH: 140
+TOTAL LEADS: 386

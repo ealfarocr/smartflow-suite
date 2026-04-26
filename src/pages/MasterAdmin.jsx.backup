@@ -1,0 +1,1547 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useUser } from '../context/UserContext';
+import Card from '../components/UI/Card';
+import {
+    Shield, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Trash2,
+    LayoutDashboard, DollarSign, TrendingUp, Users, Zap, Crown, Star, AlertTriangle, User, Briefcase, Edit, MessageCircle, ArrowUpCircle, Kanban, GripVertical
+} from 'lucide-react';
+import { useFirebase } from '../context/FirebaseContext';
+import { useGoogle } from '../context/GoogleContext';
+import { googleSheetsService } from '../services/googleSheetsService';
+import { db } from '../firebase/config';
+import { doc, setDoc } from 'firebase/firestore';
+import {
+    PRICING,
+    PLAN_PRIORITY,
+    LEGACY_ID_NORMALIZE_MAP,
+    COMPANY_NAME_MAP,
+    LEGACY_MASTER_DB_ID,
+    getPlanDisplayName
+} from '../config/masterAdminConfig';
+
+const MasterAdmin = () => {
+    const { isConnected, fetchUsers, syncUser, nukeSystem } = useFirebase();
+    const { isConnected: isGoogleConnected, connect, createRemoteSheet, error: googleError } = useGoogle();
+    const [licenses, setLicenses] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [searchTerm, setSearchTerm] = useState('');
+    const { tab } = useParams();
+    const [activeTab, setActiveTab] = useState(tab || 'clients'); // 'clients', 'health', 'logs', 'broadcast'
+
+    // Sync tab with URL
+    useEffect(() => {
+        if (tab) setActiveTab(tab);
+    }, [tab]);
+    const [metrics, setMetrics] = useState({
+        mrr: 0,
+        totalUsers: 0,
+        activeSubs: 0,
+        churnRate: 0,
+        topPlan: 'Ninguno',
+        topPlanPercentage: 0,
+        totalSuscribableUsers: 0
+    });
+
+    const [legacyUsers, setLegacyUsers] = useState([]);
+    const [isLegacyModalOpen, setIsLegacyModalOpen] = useState(false);
+
+    // NEW: Filter for Team Members
+    const [showTeamMembers, setShowTeamMembers] = useState(false);
+
+    // Add deleteUser hook
+    const { deleteUser } = useUser();
+
+    // CRITICAL: Stable initialization state to prevent flicker
+    // This stays true until BOTH localStorage cleanup AND initial fetch complete
+    const [isInitialized, setIsInitialized] = useState(false);
+
+    // LEGACY_MASTER_DB_ID now imported from config/masterAdminConfig.js
+
+    const handleRecoverLegacyData = async () => {
+        if (confirm("Se intentará leer la base de datos antigua (Google Sheets) para recuperar correos. ¿Continuar?")) {
+            setLoading(true);
+            try {
+                const savedToken = localStorage.getItem('sre_google_token');
+
+                if (!savedToken) {
+                    alert("No hay credenciales de Google antiguas guardadas. No se puede recuperar automáticamente. Por favor ingresa a la hoja manualmente.");
+                    window.open(`https://docs.google.com/spreadsheets/d/${LEGACY_MASTER_DB_ID}/edit`, '_blank');
+                    return;
+                }
+
+                let rows = await googleSheetsService.getRows(LEGACY_MASTER_DB_ID, 'Licenses');
+
+                if (Array.isArray(rows) && rows.length > 0) {
+                    const dataRows = rows[0][0] === 'LicenseKey' ? rows.slice(1) : rows;
+                    setLegacyUsers(dataRows);
+                    setIsLegacyModalOpen(true);
+                } else {
+                    alert("No se encontraron datos en la hoja antigua (Pestaña 'Licenses').");
+                }
+
+            } catch (error) {
+                console.error("Recovery failed:", error);
+                alert("Fallo al leer hoja antigua. Abriendo manual...");
+                window.open(`https://docs.google.com/spreadsheets/d/${LEGACY_MASTER_DB_ID}/edit`, '_blank');
+            } finally {
+                setLoading(false);
+            }
+        }
+    };
+
+    // PRICING now imported from config/masterAdminConfig.js
+
+    const handleFactoryReset = async () => {
+        if (!nukeSystem) return;
+        if (confirm("🚨 PELIGRO: ESTÁS A PUNTO DE ELIMINAR TODO EL SISTEMA.\n\nSe borrarán TODOS los usuarios, propiedades, leads y citas de la base de datos cloud.\n\n¿ESTÁS COMPLETAMENTE SEGURO?")) {
+            if (confirm("💀 CONFIRMACIÓN FINAL: NO HAY VUELTA ATRÁS.\n\nEscribe 'SI' mentalmente y dale Aceptar para destruir todo y empezar de cero.")) {
+                await nukeSystem();
+            }
+        }
+    };
+
+
+
+    const handleFactoryResetNew = async () => {
+        if (!nukeSystem) return;
+
+        const verification = prompt("🚨 PELIGRO EXTREMO: FACTORY RESET\n\nEsta acción ELIMINARÁ TODOS los datos del sistema para siempre.\n\nPara confirmar, escribe la palabra: ELIMINAR");
+
+        if (verification === 'ELIMINAR') {
+            alert("☢️ INICIANDO AUTODESTRUCCIÓN...\n\nEl sistema se congelará unos segundos mientras borra la base de datos.");
+            try {
+                await nukeSystem();
+                alert("✅ SISTEMA LIMPIO. Recargando...");
+            } catch (e) {
+                alert("❌ ERROR AL ELIMINAR: " + e.message);
+            }
+        } else {
+            alert("Operación cancelada. No se ha borrado nada.");
+        }
+    };
+
+    // Auto-connect and Init - CONSOLIDATED CLEANUP
+    useEffect(() => {
+        // BATCH ALL CLEANUP OPERATIONS FIRST (before any events)
+        // This prevents multiple re-renders from cascading events
+
+        // 1. Clear ALL client-specific data
+        localStorage.removeItem('companyLogo');
+        localStorage.removeItem('brandColors');
+        localStorage.removeItem('sre_brand_colors');
+        localStorage.removeItem('app_currency');
+        localStorage.removeItem('app_exchange_rate');
+        localStorage.removeItem('crm_spreadsheet_id'); // Force Global Context
+        localStorage.removeItem('client_business_plan'); // Clear client plan when returning to Master Admin
+
+        // 2. Set Master Admin context
+        localStorage.setItem('companyName', 'SmartFlow Suite');
+
+        // 3. Dispatch a SINGLE batched event after all changes (use microtask to batch)
+        // This prevents the "flicker" by letting React batch all state updates
+        queueMicrotask(() => {
+            window.dispatchEvent(new Event('companyNameUpdated'));
+        });
+    }, []);
+
+    // Fetch and Calculate Metrics
+    useEffect(() => {
+        // Handle the case where Firebase is still connecting
+        // Set a timeout to mark as initialized even if not connected (prevents infinite loading)
+        let initTimeout;
+        if (!isConnected) {
+            initTimeout = setTimeout(() => {
+                if (!isInitialized) {
+                    console.log("MasterAdmin: Timeout - marking as initialized despite no connection");
+                    setLoading(false);
+                    setIsInitialized(true);
+                }
+            }, 3000); // 3 second max wait
+            return () => clearTimeout(initTimeout);
+        }
+
+        // CRITICAL: Only clear context if we are STABLE on the Master Admin page
+        // If we are navigating away (e.g. hash changed to /dashboard), DO NOT WIPE.
+        if (!window.location.hash.includes('master-admin') && window.location.hash !== '#/' && window.location.hash !== '') {
+            console.log("MasterAdmin: Skipping context wipe due to navigation:", window.location.hash);
+            setIsInitialized(true); // Mark as initialized anyway
+            return;
+        }
+
+        // NOTE: crm_spreadsheet_id already cleared in init useEffect above
+        // DO NOT clear companyName here - it conflicts with the init useEffect
+
+        const fetchAndCalculate = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+                const users = await fetchUsers(true); // Force Global View
+
+                // Map to License format
+
+                // Map to License format
+                const mappedLicenses = users.map(u => {
+                    const mapped = {
+                        id: u.id,
+                        email: u.email || '',
+                        name: u.name || '',
+                        owner: u.name || u.email, // Display name fallback
+                        status: u.status || 'active',
+                        plan: u.plan || 'basic', // Ensure plan is carried over
+                        role: u.role || 'user', // Ensure role is carried over
+                        created: u.created || new Date().toISOString(),
+                        spreadsheetId: u.spreadsheetId || u.companyId, // Normalize
+                        // FIX: Force isClient true for SRE Official ID OR Name/Email Match to ensure it appears
+                        isClient: (
+                            u.spreadsheetId === '181sV7piunwM2nHfKBrTxX4WT30UeWLObRXBHFgwz4x4' ||
+                            (u.companyName || '').toLowerCase().includes('signature real estate') ||
+                            (u.companyName || '').toLowerCase().includes('sre propiedades') ||
+                            (u.companyName || '').toLowerCase().includes('sre costa rica') ||
+                            (u.email || '').includes('publicidadynegociosenlinea')
+                        ) ? true : (
+                            // EXPLICIT EXCLUSION: Master Admin himself should never be a client in the list
+                            (u.name || '').toLowerCase().trim() === 'eduardo alfaro' ? false :
+                                (u.companyName || '').toLowerCase().trim() === 'eduardo alfaro' ? false :
+                                    (u.name || '').toLowerCase().includes('eduardo') && (u.name || '').toLowerCase().includes('alfaro') ? false :
+                                        (u.email || '').includes('ealogistica') ? false :
+
+                                            u.isClient !== undefined ? u.isClient : (
+                                                // STRICTER FILTER: Only 'owner', 'pro', 'teams', 'socios' plans are clients.
+                                                // 'basic' plan is NEVER a client automatically, even if role is admin.
+                                                ['owner', 'pro', 'teams', 'socios'].includes(u.plan)
+                                            )
+                        ),
+                        companyName: u.companyName || '',
+                        source: u.source || 'manual' // 'hotmart' para compras automáticas, 'manual' para creadas por admin
+                    };
+
+                    return mapped;
+                }).filter(u => {
+                    // STRICT EXCLUSION: Convert to lowercase for safety
+                    const name = (u.owner || u.name || '').toLowerCase();
+                    const email = (u.email || '').toLowerCase();
+                    const company = (u.companyName || '').toLowerCase();
+
+                    // 1. Hide Master Admin himself (The 'System' account)
+                    if (name.includes('eduardo alfaro') || email.includes('publicidadynegociosenlinea') || email.includes('ealogistica')) {
+                        // Safety: If he is the ONLY owner of a business (e.g. SRE COSTA RICA), we MUST show it.
+                        // But we hide his "User View" if it's just a loose administrative account for proper SmartFlow Suite management.
+                        if (u.plan === 'owner' || u.plan === 'socios') return true;
+
+                        return false;
+                    }
+
+                    // 2. Hide "SmartFlow Suite" internal noise
+                    if (company.includes('smartflow suite')) return false;
+
+                    // NOTE: Do NOT filter by role here - we need all users for memberCount
+                    // The role-based filter is applied at the FINAL display stage
+
+                    return true;
+                });
+
+                // GROUPING LOGIC: Group by connected business (spreadsheetId) or Company Name
+                const groups = {};
+
+                // DATA CLEANUP: Use centralized config for normalization
+                // LEGACY_ID_NORMALIZE_MAP and COMPANY_NAME_MAP imported from config
+
+                mappedLicenses.forEach(l => {
+                    let sid = l.spreadsheetId || 'unknown-' + l.id;
+
+                    // Apply Normalization from centralized config
+                    if (LEGACY_ID_NORMALIZE_MAP[sid]) sid = LEGACY_ID_NORMALIZE_MAP[sid];
+
+                    // OVERRIDE: Separate "Signature Real Estate" from others
+                    if (l.company === 'Signature Real Estate' || l.empresa === 'Signature Real Estate') {
+                        sid = 'SRE_PRODUCTION_MAIN_DB_V1';
+                    }
+
+                    // CRITICAL: Ensure Los Cabos Name Match actually uses the Los Cabos ID
+                    if (l.companyName && l.companyName.toLowerCase().includes('los cabos')) {
+                        // PREFER existing ID if it matches the known good one, otherwise force it?
+                        // If the user's ID is the correct one, we don't need to do anything.
+                        // But if it's random, we might want to force it IF we had the ID hardcoded.
+                        // Since the user provided the ID: 1j1IVtGl51r6F2R-yS14IaBUI9mBzCgOvdO83EaeeWG0
+                        // We will trust the source data has it. 
+
+                        // Just force name standardization
+                        l.companyName = 'LOS CABOS MEXICO';
+                    }
+
+                    // Apply Name Override if exists (from centralized config)
+                    if (COMPANY_NAME_MAP[sid]) {
+                        l.companyName = COMPANY_NAME_MAP[sid];
+                        l.owner = COMPANY_NAME_MAP[sid];
+                    }
+
+                    // 1. Primary Grouping: By ID
+                    if (!groups[sid]) groups[sid] = [];
+                    groups[sid].push(l);
+                });
+
+                // MERGE GROUPS BY NAME (Heuristic to catch orphaned users like Xochitl)
+                const mergedGroups = {};
+                Object.entries(groups).forEach(([sid, members]) => {
+                    const representative = members[0];
+                    const companyName = (representative.companyName || '').trim().toLowerCase();
+
+                    // If we have a valid company name, try to use that as the master key
+                    // This allows "ID-A" (Eduardo) and "ID-B" (Xochitl) to merge if both say "Los Cabos"
+                    let mergeKey = sid;
+                    if (companyName && companyName !== 'smartflow suite' && companyName.length > 3) {
+                        mergeKey = 'NAME:' + companyName;
+                    }
+
+                    if (!mergedGroups[mergeKey]) mergedGroups[mergeKey] = [];
+                    mergedGroups[mergeKey] = [...mergedGroups[mergeKey], ...members];
+                });
+
+
+                const finalLicenses = Object.values(mergedGroups).map(group => {
+                    // Start with the Owner as the base, or the first user found or Client
+                    const owner = group.find(m => m.role === 'owner') || group.find(m => m.isClient) || group[0];
+
+                    // Determine Best Name (Use FULL group to find best name)
+                    const bestCompanyName = group.find(m => m.companyName && m.companyName.length > 3)?.companyName || owner.companyName || owner.owner;
+
+                    // FILTER MEMBERS FOR COUNTING & DISPLAY (Exclude Master Admin)
+                    const validMembers = group.filter(u => {
+                        const name = (u.owner || u.name || '').toLowerCase();
+                        const email = (u.email || '').toLowerCase();
+                        // Exclude Master Admin from counts
+                        if (name.includes('eduardo alfaro')) return false;
+                        if (email.includes('publicidadynegociosenlinea')) return false;
+                        if (email.includes('ealogistica')) return false;
+
+                        // STRICT SRE FILTER: Only count members with the Official ID
+                        // This removes "ghost" users who just typed "Signature Real Estate" but are on wrong sheets
+                        if (bestCompanyName.toLowerCase().includes('signature') || bestCompanyName.toLowerCase().includes('sre')) {
+                            const SRE_ID = '1bCISkUR2T8jLZPk_W2Uy7WWjmgn4cMkh';
+                            // If user has specific ID matching SRE, keep them. 
+                            // If they are the Client/Owner, keep them.
+                            // Otherwise (legacy/ghost), exclude from count.
+                            if (u.spreadsheetId !== SRE_ID && !u.isClient) return false;
+                        }
+
+                        return true;
+                    });
+
+                    // Flags based on the WHOLE group
+                    const isAnyClient = group.some(m => m.isClient);
+
+                    // Determine Best Plan
+                    const PLAN_PRIORITY_SCORE = { 'owner': 5, 'socios': 4, 'teams': 3, 'pro': 2, 'basic': 1 };
+                    let bestPlan = 'basic';
+                    let maxScore = 0;
+                    group.forEach(m => {
+                        const p = (m.plan || 'basic').toLowerCase().trim();
+                        const score = PLAN_PRIORITY_SCORE[p] || 0;
+                        if (score > maxScore) { maxScore = score; bestPlan = p; }
+                    });
+
+                    return {
+                        ...owner,
+                        companyName: bestCompanyName, // Preserved from full group
+                        plan: bestPlan,
+                        isClient: isAnyClient,
+                        memberCount: validMembers.length, // Corrected Count
+                        members: validMembers, // Corrected List (Eduardo hidden)
+                        isPrimaryDisplay: true
+                    };
+                }).filter(l => {
+                    // FINAL DISPLAY FILTER
+                    const name = (l.companyName || l.owner || '').toLowerCase();
+
+                    // 1. Hide SmartFlow Suite (Internal)
+                    if (name.includes('smartflow suite')) return false;
+
+                    // 2. Hide Empty/Deleted
+                    if (!name) return false;
+
+                    // 3. CRITICAL: Only show LICENSE OWNERS (role='owner') as main entries
+                    // Admins and users are internal to each business and only visible within "Ver Equipo"
+                    const ownerRole = (l.role || '').toLowerCase();
+                    if (ownerRole !== 'owner') {
+                        console.log(`🚫 Hiding non-owner from license list: ${l.email || l.owner} (role: ${ownerRole || 'undefined'})`);
+                        return false;
+                    }
+
+                    return true;
+                });
+
+                setLicenses(finalLicenses);
+
+
+
+                // For Metrics: ONLY count REAL PURCHASES from Hotmart
+                // Exclude manual/internal users from revenue (they are partners or test accounts)
+                const clientUsers = mappedLicenses.filter(l => l.isClient);
+                const activeClients = clientUsers.filter(l => l.status === 'active');
+
+                // CRITICAL FIX: Only count users that came from Hotmart (real purchases)
+                // source === 'hotmart' means they paid through the payment gateway
+                // source === 'manual' means they were created by admin (partners, tests, etc.)
+                const paidUsers = activeClients.filter(l => {
+                    const hasPaidPlan = (PRICING[l.plan] || 0) > 0;
+                    const isRealPurchase = l.source === 'hotmart';
+
+                    // Debug logging
+                    if (hasPaidPlan) {
+                        console.log(`📊 METRICS: ${l.email || l.name} | Plan: ${l.plan} | Source: ${l.source} | Counted: ${isRealPurchase ? '✅ YES' : '❌ NO (manual/internal)'}`);
+                    }
+
+                    return hasPaidPlan && isRealPurchase;
+                });
+
+                const payingSubs = paidUsers; // Only real Hotmart purchases
+                const mrr = payingSubs.reduce((acc, curr) => acc + (PRICING[curr.plan] || 0), 0);
+
+                // Log summary
+                console.log(`\n💰 REVENUE SUMMARY: $${mrr} from ${payingSubs.length} Hotmart purchases`);
+                console.log(`   (Excluded ${activeClients.filter(l => (PRICING[l.plan] || 0) > 0 && l.source !== 'hotmart').length} manual/internal users with paid plans)\n`);
+
+                // Calculate Top Plan
+                const planCounts = {};
+                payingSubs.forEach(sub => {
+                    const p = getPlanName(sub.plan);
+                    planCounts[p] = (planCounts[p] || 0) + 1;
+                });
+
+                let topPlan = 'Ninguno';
+                let topCount = 0;
+                Object.entries(planCounts).forEach(([plan, count]) => {
+                    if (count > topCount) {
+                        topCount = count;
+                        topPlan = plan;
+                    }
+                });
+
+                const topPlanPercentage = payingSubs.length > 0 ? ((topCount / payingSubs.length) * 100).toFixed(0) : 0;
+
+                setMetrics({
+                    mrr: mrr,
+                    totalUsers: mappedLicenses.length, // Total REGISTRATIONS often include team members
+                    totalSuscribableUsers: clientUsers.length,
+                    activeSubs: payingSubs.length,
+                    churnRate: clientUsers.length > 0 ? ((clientUsers.length - activeClients.length) / clientUsers.length * 100).toFixed(1) : 0,
+                    topPlan,
+                    topPlanPercentage
+                });
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                setError(error.message || "Error desconocido al cargar licencias.");
+            } finally {
+                setLoading(false);
+                // CRITICAL: Mark as fully initialized to show the UI
+                setIsInitialized(true);
+            }
+        };
+
+        fetchAndCalculate();
+    }, [isConnected]);
+
+    // PLAN_PRIORITY now imported from config/masterAdminConfig.js
+
+    const filteredLicenses = licenses.filter(l =>
+        // 1. Search Logic
+        ((l.owner || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (l.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (l.companyName || '').toLowerCase().includes(searchTerm.toLowerCase())) &&
+
+        // 2. Filter Logic: 
+        // IF SHOW TEAM MEMBERS IS ON: Show all.
+        // IF OFF: Show ONLY Primary Displays regardless of Client status (Permissive Mode for Localhost)
+        (showTeamMembers || l.isPrimaryDisplay) &&
+
+        // ==================================================================================
+        // 🔒 SAFETY LOCK: MASTER ADMIN EXCLUSION (REFINED)
+        // Prevent the "Master Admin" account itself from appearing, BUT allow businesses owned by him (e.g., 'Los Cabos Mexico').
+        // Condition: Hide if Owner is Eduardo AND (Company is empty OR Company contains 'Alfaro' OR Company is 'SmartFlow Suite')
+        !(
+            (l.owner || '').toLowerCase().replace(/\s+/g, '').includes('eduardoalfaro') &&
+            (
+                !l.companyName ||
+                l.companyName.toLowerCase().replace(/\s+/g, '').includes('eduardoalfaro') ||
+                l.companyName.toLowerCase().includes('smartflow')
+            )
+        ) &&
+        !((l.email || '').toLowerCase().includes('ealogistica'))
+        // ==================================================================================
+    ).sort((a, b) => {
+        // 1. Sort by Plan Priority
+        const priorityA = PLAN_PRIORITY[a.plan?.toLowerCase()] !== undefined ? PLAN_PRIORITY[a.plan?.toLowerCase()] : 99;
+        const priorityB = PLAN_PRIORITY[b.plan?.toLowerCase()] !== undefined ? PLAN_PRIORITY[b.plan?.toLowerCase()] : 99;
+
+        if (priorityA !== priorityB) {
+            return priorityA - priorityB;
+        }
+
+        // 2. Sort by Creation Date (Newest First)
+        // Handle potential invalid dates safely
+        const dateA = new Date(a.created).getTime() || 0;
+        const dateB = new Date(b.created).getTime() || 0;
+        return dateB - dateA;
+    });
+
+    const navigate = useNavigate();
+
+    const handleAccess = async (license) => {
+        console.log("🚪 handleAccess Called:", { license });
+        let targetSheetId = license.spreadsheetId;
+        const targetName = license.companyName || license.owner;
+
+        // EMERGENCY RECOVERY: If specific user lacks ID, Find ANY user in the same Company/Group who has one
+        if (!targetSheetId || targetSheetId === 'N/A' || targetSheetId.startsWith('unknown-')) {
+            console.warn(`Click-Time Repair: Searching valid ID for ${targetName}...`);
+
+            // SECURITY PATCH: Do NOT match by Owner Name/Email if it's the Master Admin, 
+            // because he owns multiple DISTINCT businesses. 
+            // Only match by Company Name if strictly available.
+            const isMasterAdminOwner = (license.email || '').includes('publicidadynegociosenlinea');
+
+            const fallbackUser = licenses.find(u =>
+                (
+                    (u.companyName && license.companyName && u.companyName === license.companyName) || // Match by Company
+                    (!isMasterAdminOwner && u.owner && u.owner === license.owner) // Match by Owner (Only if NOT Master)
+                ) &&
+                u.spreadsheetId &&
+                !u.spreadsheetId.startsWith('unknown-')
+            );
+
+            if (fallbackUser) {
+                console.log(`Click-Time Repair: Found ID ${fallbackUser.spreadsheetId} from teammate ${fallbackUser.email}`);
+                targetSheetId = fallbackUser.spreadsheetId;
+            }
+        }
+
+        if (!targetSheetId || targetSheetId === 'N/A') {
+            // FIX: Instead of blocking, allow entry into "Disconnected Mode" (ID = 0)
+            // This allows the user to manually connect or use the business in "Firebase Only" mode eventually.
+            console.warn(`Entering ${targetName} in DISCONNECTED MODE (No Sheet ID)`);
+            targetSheetId = '0';
+        }
+
+        // Logic to extract a cleaner name
+        let prettyName = license.companyName;
+
+        // Fallback if no company name: Use Owner Name or Email
+        if (!prettyName) {
+            prettyName = license.owner || 'Cliente';
+            if (prettyName.includes('@')) {
+                const namePart = prettyName.split('@')[0];
+                const cleanName = namePart.replace(/[._]/g, ' ');
+                prettyName = cleanName.replace(/\w\S*/g, (w) => (w.replace(/^\w/, (c) => c.toUpperCase())));
+            }
+        }
+
+        // 1. Set Company Name for UI
+        localStorage.setItem('companyName', prettyName);
+
+        // 1.1 Clear previous logo and colors to ensure fresh branding for new client
+        // Branding will be fetched by ThemeContext
+        localStorage.removeItem('companyLogo');
+        localStorage.removeItem('brandColors');
+        localStorage.removeItem('sre_brand_colors');
+        localStorage.removeItem('app_currency');         // FIX: Prevent currency pollution
+        localStorage.removeItem('app_exchange_rate');    // FIX: Prevent exchange rate pollution
+
+        // CRITICAL FIX: NUKE ALL DATA to prevent flash of old data
+        localStorage.setItem('crm_spreadsheet_id', targetSheetId); // SET THE TARGET ID
+
+        // FIX: Save the client's plan so LicenseContext can detect Teams vs Pro correctly
+        localStorage.setItem('client_business_plan', license.plan || 'pro');
+
+        // Clear ALL cached data to prevent flash of wrong data
+        localStorage.removeItem('sre_data_v3');
+        localStorage.removeItem('sre_properties');
+        localStorage.removeItem('sre_leads');           // NEW: Clean leads cache
+        localStorage.removeItem('sre_appointments');    // NEW: Clean appointments cache
+        localStorage.removeItem('sre_campaigns');       // NEW: Clean campaigns cache
+        localStorage.removeItem('users');               // NEW: Clean users cache
+
+        // 3. Update Events
+        // ThemeContext listens to this and triggers the fetch
+        window.dispatchEvent(new Event('companyNameUpdated'));
+        window.dispatchEvent(new Event('brandColorsUpdated'));
+
+        // 4. Force Full Page Reload - Ensures React starts fresh with new localStorage
+        // This is the safest way to avoid any stale state issues
+        console.log("Navigating to client view for:", prettyName);
+        window.location.hash = '/dashboard';
+        window.location.reload();
+    };
+
+    const handleGhostPurge = async () => {
+        if (!confirm("☢️ ATENCIÓN DE LIMPIEZA PROFUNDA ☢️\n\nEsta herramienta buscará y eliminará CUALQUIER rastro de:\n- Los Cabos\n- Signature / SRE\n- Viva / Guanacaste\n- Xochilt / Carmen\n\nEsto es para reparar la base de datos corrupta.\n¿Desea proceder?")) return;
+
+        setLoading(true);
+        try {
+            // 1. Fetch RAW users (No filters)
+            const allUsers = await fetchUsers(true);
+
+            // 2. Identify Targets
+            const targets = allUsers.filter(u => {
+                const s = (str) => (str || '').toLowerCase();
+                const text = s(u.name) + " " + s(u.companyName) + " " + s(u.email);
+
+                // SAFETY: Whitelist Master Admin to avoid suicide
+                if (text.includes('eduardo alfaro') || text.includes('publicidadynegociosenlinea')) return false;
+
+                // TARGET PATTERNS
+                const patterns = [
+                    'los cabos',
+                    'signature', 'sre',
+                    'viva', 'guanacaste',
+                    'xochilt', 'carmen'
+                ];
+                return patterns.some(p => text.includes(p));
+            });
+
+            if (targets.length === 0) {
+                alert("✅ El sistema está limpio. No se encontraron registros basura.");
+                setLoading(false);
+                return;
+            }
+
+            // 3. Confirm Destruction
+            if (!confirm(`⚠️ SE ENCONTRARON ${targets.length} REGISTROS FANTASMA:\n\n${targets.map(t => `- ${t.name || t.email}`).join('\n')}\n\n¿ELIMINARLOS DE FIREBASE AHORA?`)) {
+                setLoading(false);
+                return;
+            }
+
+            // 4. NUKE
+            let count = 0;
+            for (const t of targets) {
+                console.log(`🔥 PURGING GHOST: ${t.email} (${t.id})`);
+                await deleteUser(t.id);
+                count++;
+            }
+
+            alert(`✅ EJECUCIÓN EXITOSA.\n\nSe eliminaron ${count} registros corruptos.\nEl sistema ahora está validado y limpio.`);
+            window.location.reload();
+
+        } catch (e) {
+            console.error("Purge Error:", e);
+            alert("❌ Error durante la purga: " + e.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = async (license) => {
+        if (confirm(`¿Estás seguro de que deseas ELIMINAR PERMANENTEMENTE a:\n\n${license.name || license.email}\n\nEsta acción no se puede deshacer.`)) {
+            try {
+                // Determine ID to delete: prioritizes the firestore ID 'id' if available
+                const idToDelete = license.id;
+                if (!idToDelete || idToDelete.startsWith('lic_')) {
+                    alert("No se pudo identificar un ID válido para eliminar este usuario.");
+                    return;
+                }
+
+                await deleteUser(idToDelete);
+
+                // Optimistically remove from list
+                setLicenses(prev => prev.filter(l => l.id !== idToDelete));
+                alert("Usuario eliminado correctamente.");
+            } catch (error) {
+                console.error("Error deleting user:", error);
+                alert("Error al eliminar usuario: " + error.message);
+            }
+        }
+    };
+
+    // handleDeleteDuplicate fue eliminado - usar handleDelete en su lugar
+
+    // Modal State
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCreatingSheet, setIsCreatingSheet] = useState(false); // Loading state for sheet creation
+    const [autoCreateSheet, setAutoCreateSheet] = useState(false); // Checkbox state
+
+    const [newLicense, setNewLicense] = useState({
+        owner: '',
+        email: 'publicidadynegociosenlinea@gmail.com', // Default to Master Admin per request
+        plan: 'basic',
+        status: 'active',
+        spreadsheetId: '',
+        isClient: true,
+        companyName: ''
+    });
+
+    const [editingLicense, setEditingLicense] = useState(null);
+
+    const handleEditLicense = (license) => {
+        setEditingLicense(license);
+        setNewLicense({
+            owner: license.owner,
+            email: license.email,
+            plan: license.plan,
+            status: license.status,
+            spreadsheetId: license.spreadsheetId,
+            isClient: license.isClient !== undefined ? license.isClient : true,
+            companyName: license.companyName || ''
+        });
+        setAutoCreateSheet(false); // Reset on edit
+        setIsModalOpen(true);
+    };
+
+    // Team View State
+    const [teamViewLicense, setTeamViewLicense] = useState(null);
+
+    const handleViewTeam = (license) => {
+        setTeamViewLicense(license);
+    };
+
+    const handleUpdateLicense = async (e) => {
+        e.preventDefault();
+        try {
+            setLoading(true);
+            const updatedUser = {
+                id: editingLicense.id, // Ensure we keep the ID
+                email: newLicense.email,
+                name: newLicense.owner,
+                plan: newLicense.plan,
+                status: newLicense.status,
+                spreadsheetId: newLicense.spreadsheetId,
+                companyId: newLicense.spreadsheetId, // CRITICAL: Ensure companyId is synced
+                role: editingLicense.role || (newLicense.plan === 'owner' ? 'owner' : 'admin'), // Preserve role or default to admin
+                isClient: newLicense.isClient, // Sync Flag
+                companyName: newLicense.companyName // New Field
+            };
+
+            await syncUser(updatedUser);
+
+            alert("Usuario actualizado correctamente (Firebase).");
+            setIsModalOpen(false);
+            setEditingLicense(null);
+            window.location.reload();
+        } catch (error) {
+            console.error("Error updating user:", error);
+            alert("Error al actualizar: " + error.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCreateLicense = async (e) => {
+        e.preventDefault();
+        try {
+            setLoading(true);
+            let finalSpreadsheetId = newLicense.spreadsheetId;
+
+            // 1. Auto-Create Sheet Logic
+            if (autoCreateSheet) {
+                try {
+                    setIsCreatingSheet(true);
+                    const sheetTitle = `SFS_DB_${newLicense.companyName || newLicense.owner}_${Date.now()}`;
+                    const newSheetId = await createRemoteSheet(sheetTitle);
+                    finalSpreadsheetId = newSheetId;
+                    console.log("✅ Hoja creada exitosamente:", newSheetId);
+                } catch (err) {
+                    console.error("Error creando hoja:", err);
+                    alert("Error al crear la hoja de Google: " + err.message);
+                    setLoading(false);
+                    setIsCreatingSheet(false);
+                    return; // Stop creation
+                } finally {
+                    setIsCreatingSheet(false);
+                }
+            }
+
+            // 2. SAFETY: Auto-Generate Company ID if missing
+            // This allows creating "Firebase-Only" businesses without needing a Google Sheet ID,
+            // while still guaranteeing data isolation.
+            if (!finalSpreadsheetId && newLicense.isClient) {
+                // GENERIC ID GENERATION FOR ALL NEW BUSINESSES
+                // We sanitize the company name to create a readable but unique ID
+                const safeName = (newLicense.companyName || 'BUSINESS').toUpperCase().replace(/[^A-Z0-9]/g, '_');
+                finalSpreadsheetId = `${safeName}_DB_${Date.now()}`;
+
+                console.log("⚡ Auto-Generated Universal Company ID:", finalSpreadsheetId);
+            }
+
+            const newUser = {
+                email: newLicense.email,
+                name: newLicense.owner || newLicense.email,
+                plan: newLicense.plan,
+                status: newLicense.status,
+                spreadsheetId: finalSpreadsheetId, // Legacy Field
+                companyId: finalSpreadsheetId, // CRITICAL: Link user to client
+                // CRITICAL: All users created via "Nueva Venta" are LICENSE OWNERS
+                // They are the person who paid/owns the business, so role must be 'owner'
+                // 'admin' and 'user' roles are for internal team members created WITHIN a business
+                role: 'owner',
+                created: new Date().toISOString(),
+                isClient: newLicense.isClient, // Sync Flag
+                companyName: newLicense.companyName // New Field
+            };
+
+            await syncUser(newUser);
+
+            alert(`Usuario creado correctamente${autoCreateSheet ? ' y Hoja de Cálculo vinculada' : ''}.`);
+            setIsModalOpen(false);
+            setNewLicense({
+                owner: '',
+                email: 'publicidadynegociosenlinea@gmail.com',
+                plan: 'basic',
+                status: 'active',
+                spreadsheetId: '',
+                isClient: true,
+                companyName: ''
+            });
+            window.location.reload();
+        } catch (error) {
+            console.error("Error creating user:", error);
+            alert("Error al crear: " + error.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSubmit = (e) => {
+        if (editingLicense) {
+            handleUpdateLicense(e);
+        } else {
+            handleCreateLicense(e);
+        }
+    };
+
+    // Broadcast State
+    const [broadcastType, setBroadcastType] = useState('info');
+    const [broadcastMessage, setBroadcastMessage] = useState('');
+
+    const [isBroadcasting, setIsBroadcasting] = useState(false);
+    const handleSendBroadcast = async () => {
+        if (!broadcastMessage.trim() || isBroadcasting) return;
+
+        // Block UI INSTANTLY to prevent double-clicks during confirm dialog
+        setIsBroadcasting(true);
+        setLoading(true);
+
+        try {
+            if (!confirm(`¿Estás seguro de enviar este mensaje a TODOS los negocios?\n\nTipo: ${broadcastType.toUpperCase()}\nMensaje: "${broadcastMessage}"`)) {
+                setIsBroadcasting(false);
+                setLoading(false);
+                return;
+            }
+
+            const broadcastId = `broadcast_${Date.now()}`;
+            const broadcastData = {
+                id: broadcastId,
+                type: broadcastType,
+                message: broadcastMessage.trim(),
+                createdAt: new Date().toISOString(),
+                createdBy: 'Master Admin',
+                active: true,
+                readBy: []
+            };
+
+            await setDoc(doc(db, 'broadcasts', broadcastId), broadcastData);
+
+            setBroadcastMessage('');
+            setIsBroadcasting(false);
+            setLoading(false);
+
+            alert(`✅ Mensaje enviado exitosamente!\n\nTodos los usuarios verán este aviso la próxima vez que accedan a la plataforma.`);
+        } catch (err) {
+            console.error('Error sending broadcast:', err);
+            alert(`❌ Error al enviar mensaje: ${err.message}`);
+            setIsBroadcasting(false);
+            setLoading(false);
+        }
+    };
+
+    const getPlanIcon = (plan) => {
+        switch (plan?.toLowerCase().trim()) {
+            case 'owner': return <Crown size={16} className="text-brand-gold" />;
+            case 'socios': return <Users size={16} className="text-purple-400" />;
+            case 'teams': return <Users size={16} className="text-blue-400" />;
+            case 'pro': return <User size={16} className="text-brand-gold" />;
+            case 'basic': return <User size={16} className="text-gray-400" />;
+            default: return <User size={16} className="text-gray-400" />;
+        }
+    };
+
+    const getPlanName = (plan) => {
+        switch (plan?.toLowerCase().trim()) {
+            case 'owner': return 'Cuenta Maestra';
+            case 'socios': return 'Plan Socios (Multi)';
+            case 'teams': return 'Plan Teams';
+            case 'pro': return 'Plan Pro (1 Persona)';
+            case 'basic': return 'Plan Básico';
+            default: return 'Plan Desconocido';
+        }
+    };
+
+    // CRITICAL: Early return with stable loading screen
+    // This prevents ALL flickering by not rendering UI until fully initialized
+    if (!isInitialized) {
+        return (
+            <div className="min-h-screen flex items-center justify-center">
+                <div className="text-center space-y-4">
+                    <div className="w-12 h-12 border-4 border-brand-gold/30 border-t-brand-gold rounded-full animate-spin mx-auto"></div>
+                    <p className="text-brand-light/60 text-sm font-medium">Cargando panel de administración...</p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-8 pb-10">
+            {/* Header Section */}
+            <div className="flex items-center justify-between border-b border-brand-light/10 pb-6">
+                <div className="flex items-center gap-4">
+                    <div className="p-3 glass-panel rounded-xl neon-border-cyan">
+                        <LayoutDashboard size={32} className="text-cyan-400" />
+                    </div>
+                    <div>
+                        <h2 className="text-3xl font-bold text-brand-light tracking-tight">Smart Flow Suite</h2>
+                        <p className="text-brand-light/60 text-sm font-medium">Panel de Control de Negocio SaaS</p>
+                    </div>
+                </div>
+                <div className="flex gap-3">
+                    <button onClick={() => { setEditingLicense(null); setNewLicense({ owner: '', email: '', plan: 'basic', status: 'active', spreadsheetId: '', isClient: true }); setIsModalOpen(true); }} className="bg-brand-gold hover:bg-brand-gold/90 text-brand-deep px-5 py-2.5 rounded-xl font-bold transition-all shadow-lg shadow-brand-gold/20 flex items-center gap-2">
+                        <Zap size={18} /> Nueva Venta
+                    </button>
+                    <button onClick={() => window.location.reload()} className="p-2.5 glass-panel rounded-xl text-white/60 hover:text-brand-gold transition-colors hover:neon-border-magenta">
+                        <RefreshCw size={20} />
+                    </button>
+                </div>
+            </div>
+
+            {/* Metrics - ONLY ON CLIENTS TAB */}
+            {activeTab === 'clients' && (
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 animate-in fade-in slide-in-from-top-4 duration-500">
+                    <Card className="relative overflow-hidden group border-cyan-500/30">
+                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity text-cyan-400 font-bold tracking-tighter uppercase text-6xl select-none pointer-events-none">SFS</div>
+                        <div className="p-2">
+                            <p className="text-brand-light/60 text-xs uppercase font-bold tracking-wider mb-1">Ingresos Totales (LTV)</p>
+                            <h3 className="text-3xl font-bold text-white">${metrics.mrr.toLocaleString()}</h3>
+                            <p className="text-brand-light/40 text-xs flex items-center gap-1 mt-2 font-medium">
+                                <TrendingUp size={12} className="text-cyan-400" /> Acumulado histórico SFS
+                            </p>
+                        </div>
+                    </Card>
+                    <Card className="relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><Users size={64} /></div>
+                        <div className="p-2">
+                            <p className="text-brand-light/60 text-xs uppercase font-bold tracking-wider mb-1">Usuarios Activos</p>
+                            <h3 className="text-3xl font-bold text-white">{metrics.activeSubs}</h3>
+                            <p className="text-brand-light/40 text-xs mt-2">de {metrics.totalSuscribableUsers} clientes registrados</p>
+                        </div>
+                    </Card>
+                    <Card className="relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><Crown size={64} /></div>
+                        <div className="p-2">
+                            <p className="text-brand-light/60 text-xs uppercase font-bold tracking-wider mb-1">Plan Más Vendido</p>
+                            <h3 className="text-xl font-bold text-white">{metrics.topPlan}</h3>
+                            <p className="text-brand-gold text-xs mt-2 font-medium">
+                                {metrics.topPlanPercentage}% de las ventas
+                            </p>
+                        </div>
+                    </Card>
+                    <Card className="relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity"><XCircle size={64} /></div>
+                        <div className="p-2">
+                            <p className="text-brand-light/60 text-xs uppercase font-bold tracking-wider mb-1">Tasa de Cancelación</p>
+                            <h3 className="text-3xl font-bold text-white">{metrics.churnRate}%</h3>
+                            <p className="text-brand-light/40 text-xs mt-2">Bajo control</p>
+                        </div>
+                    </Card>
+                </div>
+            )}
+
+            {/* Tabs Content */}
+            <div className="space-y-6">
+                <div className="min-h-[400px]">
+                    {activeTab === 'clients' && (
+                        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+
+
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-xl font-bold text-brand-light">Gestión de Clientes</h3>
+                                <div className="flex items-center gap-4">
+                                    <label className="flex items-center gap-2 text-xs text-white/60 cursor-pointer select-none glass-panel px-3 py-1.5 rounded-lg hover:border-cyan-400/50 transition-all">
+                                        <input
+                                            type="checkbox"
+                                            checked={showTeamMembers}
+                                            onChange={(e) => setShowTeamMembers(e.target.checked)}
+                                            className="accent-brand-gold"
+                                        />
+                                        Mostrar Miembros de Equipo
+                                    </label>
+                                    <div className="relative w-64">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-light/40" size={16} />
+                                        <input
+                                            type="text"
+                                            placeholder="Buscar cliente..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            className="w-full glass-input text-sm focus:border-cyan-400 py-2 pl-9 pr-4"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <Card className="overflow-hidden p-0 border border-white/5">
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="bg-brand-deep/50 border-b border-brand-light/5 text-xs uppercase text-brand-light/40">
+                                                <th className="p-4 font-bold">Empresa / Cliente</th>
+                                                <th className="p-4 font-bold">Plan Suscrito</th>
+                                                <th className="p-4 font-bold">Estado</th>
+                                                <th className="p-4 font-bold">Ingreso</th>
+                                                <th className="p-4 font-bold text-right">Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-brand-light/5">
+                                            {loading ? (
+                                                <tr><td colSpan="5" className="p-8 text-center text-brand-light/40">Sincronizando datos de negocio...</td></tr>
+                                            ) : error ? (
+                                                <tr>
+                                                    <td colSpan="5" className="p-8 text-center text-red-400">
+                                                        <div className="flex flex-col items-center gap-2">
+                                                            <AlertTriangle size={24} />
+                                                            <p>{error}</p>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ) : filteredLicenses.length === 0 ? (
+                                                <tr><td colSpan="5" className="p-8 text-center text-brand-light/40">No se encontraron clientes.</td></tr>
+                                            ) : filteredLicenses.map(license => (
+                                                <tr key={license.id} className="hover:bg-brand-light/5 transition-colors group">
+                                                    <td className="p-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg font-bold shadow-lg ${license.isClient ? 'bg-gradient-to-br from-brand-gold/20 to-brand-deep border-brand-gold/20 text-brand-gold' : 'bg-white/5 border-white/10 text-brand-light/40'}`}>
+                                                                {(license.companyName || license.owner || '?').charAt(0).toUpperCase()}
+                                                            </div>
+                                                            <div>
+                                                                <p className="font-bold text-brand-light text-base">{license.companyName || license.owner}</p>
+                                                                {/* Hidden Email, replaced by button to view details */}
+                                                                <button
+                                                                    onClick={() => handleViewTeam(license)}
+                                                                    className="text-xs text-brand-gold/60 hover:text-brand-gold flex items-center gap-1 mt-0.5 transition-colors"
+                                                                >
+                                                                    <Users size={12} /> Ver Equipo ({license.memberCount})
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-4">
+                                                        <div className="flex items-center gap-2">
+                                                            {getPlanIcon(license.plan)}
+                                                            <span className="text-sm text-brand-light/80 capitalize">{getPlanName(license.plan)}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-4">
+                                                        <span className={`text-xs font-bold px-2 py-1 rounded-full uppercase flex items-center gap-1 w-fit ${['active', 'activa', 'activo'].includes((license.status || '').toLowerCase()) ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                                                            <div className={`w-1.5 h-1.5 rounded-full ${['active', 'activa', 'activo'].includes((license.status || '').toLowerCase()) ? 'bg-green-400' : 'bg-red-400'}`}></div>
+                                                            {['active', 'activa', 'activo'].includes((license.status || '').toLowerCase()) ? 'Activo' : 'Inactivo'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-4 text-sm font-mono text-brand-light/60">
+                                                        {license.plan === 'socios' || license.plan === 'owner' ? 'Socio / Interno' : `$${(PRICING[license.plan] || 0)}`}
+                                                    </td>
+                                                    <td className="p-4 text-right">
+                                                        <div className="flex items-center justify-end gap-2">
+                                                            <button onClick={() => handleEditLicense(license)} className="p-1.5 text-brand-light/40 hover:text-brand-gold hover:bg-brand-gold/10 rounded-lg transition-colors" title="Editar Licencia">
+                                                                <Edit size={16} />
+                                                            </button>
+                                                            {license.plan !== 'socios' && license.plan !== 'owner' && (
+                                                                <button onClick={() => handleEditLicense(license)} className="p-1.5 text-brand-light/40 hover:text-green-400 hover:bg-green-400/10 rounded-lg transition-colors" title="Hacer Upgrade de Plan">
+                                                                    <ArrowUpCircle size={16} />
+                                                                </button>
+                                                            )}
+                                                            {/* PRIVACIDAD: Solo mostrar botón Entrar para cuentas manuales (socios/pruebas), NO para clientes Hotmart */}
+                                                            {(license.source !== 'hotmart' || ['socios', 'owner'].includes(license.plan)) && (
+                                                                <button onClick={() => handleAccess(license)} className="px-3 py-1.5 bg-brand-soft hover:bg-brand-gold/20 text-brand-light hover:text-brand-gold text-xs rounded-lg transition-all flex items-center gap-2 border border-white/5 hover:border-brand-gold/30">
+                                                                    <ExternalLink size={14} /> Entrar
+                                                                </button>
+                                                            )}
+                                                            <button onClick={() => handleDelete(license)} className="p-1.5 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-lg transition-colors" title="Eliminar Usuario">
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </Card>
+                        </div>
+                    )}
+
+                    {activeTab === 'health' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <Card className="p-6 space-y-6">
+                                <h3 className="text-lg font-bold text-brand-light flex items-center gap-2">
+                                    <Zap className="text-brand-gold" size={20} /> Estado de Servicios
+                                </h3>
+                                <div className="space-y-4">
+                                    <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-green-500/20 rounded-lg text-green-400"><LayoutDashboard size={20} /></div>
+                                            <div><p className="font-bold text-brand-light">Google Sheets API</p><p className="text-xs text-brand-light/40">Conexión Principal</p></div>
+                                        </div>
+                                        <div className="text-right"><span className="px-2 py-1 bg-green-500/10 text-green-400 text-xs font-bold rounded-full">OPERATIVO</span><p className="text-xs text-brand-light/40 mt-1">24ms</p></div>
+                                    </div>
+                                    <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-blue-500/20 rounded-lg text-blue-400"><Shield size={20} /></div>
+                                            <div><p className="font-bold text-brand-light">Firebase Auth</p><p className="text-xs text-brand-light/40">Validación y Accesos</p></div>
+                                        </div>
+                                        <div className="text-right"><span className="px-2 py-1 bg-green-500/10 text-green-400 text-xs font-bold rounded-full">OPERATIVO</span><p className="text-xs text-brand-light/40 mt-1">Verificado</p></div>
+                                    </div>
+                                    <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-purple-500/20 rounded-lg text-purple-400"><RefreshCw size={20} /></div>
+                                            <div><p className="font-bold text-brand-light">Webhooks de Pago</p><p className="text-xs text-brand-light/40">Stripe / Pasarela</p></div>
+                                        </div>
+                                        <div className="text-right"><span className="px-2 py-1 bg-yellow-500/10 text-yellow-400 text-xs font-bold rounded-full">EN ESPERA</span><p className="text-xs text-brand-light/40 mt-1">Sin transacciones</p></div>
+                                    </div>
+                                </div>
+                            </Card>
+                            <Card className="p-6 space-y-6">
+                                <h3 className="text-lg font-bold text-brand-light flex items-center gap-2"><TrendingUp className="text-brand-gold" size={20} /> Mantenimiento</h3>
+                                <div className="p-4 bg-green-500/10 rounded-xl border border-green-500/20 text-center">
+                                    <h4 className="text-green-400 font-bold mb-2">Sistema Estable</h4>
+                                    <p className="text-sm text-brand-light/60">Todas las migraciones a Firebase se han completado.</p>
+                                </div>
+                            </Card>
+                        </div>
+                    )}
+
+                    {activeTab === 'logs' && <div className="p-8 text-center text-brand-light/40">Bitácora de seguridad vacía.</div>}
+
+                    {activeTab === 'pipeline' && (
+                        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-xl font-bold text-brand-light flex items-center gap-2">
+                                        <Kanban className="text-brand-gold" size={24} />
+                                        Pipeline de Clientes SFS
+                                    </h3>
+                                    <p className="text-sm text-brand-light/50 mt-1">Gestiona tus clientes por etapa de plan</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <span className="text-xs text-brand-light/40">{licenses.filter(l => l.status === 'USED' || l.status === 'ACTIVE').length} clientes activos</span>
+                                </div>
+                            </div>
+
+                            {/* Kanban Board */}
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                {/* Column: PROSPECTO */}
+                                <div className="bg-slate-800/50 rounded-xl border border-white/5 p-4 min-h-[400px]">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-3 h-3 rounded-full bg-gray-400"></div>
+                                            <span className="text-sm font-bold text-gray-400">PROSPECTO</span>
+                                        </div>
+                                        <span className="text-xs bg-gray-500/20 text-gray-400 px-2 py-0.5 rounded-full">
+                                            {licenses.filter(l => l.plan?.toLowerCase() === 'prospecto' || l.status === 'ACTIVE').length}
+                                        </span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {licenses.filter(l => l.plan?.toLowerCase() === 'prospecto' || l.status === 'ACTIVE').slice(0, 5).map(client => (
+                                            <div key={client.key} className="bg-brand-deep/50 rounded-lg p-3 border border-white/5 hover:border-gray-400/30 cursor-pointer transition-all group">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <GripVertical size={14} className="text-white/20 group-hover:text-white/40" />
+                                                    <span className="text-sm font-medium text-brand-light truncate">{client.companyName || client.owner}</span>
+                                                </div>
+                                                <p className="text-xs text-brand-light/50 truncate">{client.ownerEmail || client.owner}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Column: PRO */}
+                                <div className="bg-amber-900/20 rounded-xl border border-amber-500/20 p-4 min-h-[400px]">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-3 h-3 rounded-full bg-amber-400"></div>
+                                            <span className="text-sm font-bold text-amber-400">PRO</span>
+                                        </div>
+                                        <span className="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">
+                                            {licenses.filter(l => l.plan?.toLowerCase() === 'pro').length}
+                                        </span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {licenses.filter(l => l.plan?.toLowerCase() === 'pro').map(client => (
+                                            <div key={client.key} className="bg-brand-deep/50 rounded-lg p-3 border border-amber-500/20 hover:border-amber-400/50 cursor-pointer transition-all group">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <GripVertical size={14} className="text-white/20 group-hover:text-amber-400/60" />
+                                                    <span className="text-sm font-medium text-brand-light truncate">{client.companyName || client.owner}</span>
+                                                </div>
+                                                <p className="text-xs text-brand-light/50 truncate">{client.ownerEmail || client.owner}</p>
+                                                <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
+                                                    <span className="text-[10px] text-amber-400/70">${PRICING['pro']} USD</span>
+                                                    <Crown size={12} className="text-amber-400" />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Column: TEAMS */}
+                                <div className="bg-purple-900/20 rounded-xl border border-purple-500/20 p-4 min-h-[400px]">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-3 h-3 rounded-full bg-purple-400"></div>
+                                            <span className="text-sm font-bold text-purple-400">TEAMS</span>
+                                        </div>
+                                        <span className="text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full">
+                                            {licenses.filter(l => l.plan?.toLowerCase() === 'teams').length}
+                                        </span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {licenses.filter(l => l.plan?.toLowerCase() === 'teams').map(client => (
+                                            <div key={client.key} className="bg-brand-deep/50 rounded-lg p-3 border border-purple-500/20 hover:border-purple-400/50 cursor-pointer transition-all group">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <GripVertical size={14} className="text-white/20 group-hover:text-purple-400/60" />
+                                                    <span className="text-sm font-medium text-brand-light truncate">{client.companyName || client.owner}</span>
+                                                </div>
+                                                <p className="text-xs text-brand-light/50 truncate">{client.ownerEmail || client.owner}</p>
+                                                <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
+                                                    <span className="text-[10px] text-purple-400/70">${PRICING['teams']} USD</span>
+                                                    <Users size={12} className="text-purple-400" />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Column: SOCIOS */}
+                                <div className="bg-emerald-900/20 rounded-xl border border-emerald-500/20 p-4 min-h-[400px]">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
+                                            <span className="text-sm font-bold text-emerald-400">SOCIOS</span>
+                                        </div>
+                                        <span className="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full">
+                                            {licenses.filter(l => l.plan?.toLowerCase() === 'socios' || l.plan?.toLowerCase() === 'multi').length}
+                                        </span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {licenses.filter(l => l.plan?.toLowerCase() === 'socios' || l.plan?.toLowerCase() === 'multi').map(client => (
+                                            <div key={client.key} className="bg-brand-deep/50 rounded-lg p-3 border border-emerald-500/20 hover:border-emerald-400/50 cursor-pointer transition-all group">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <GripVertical size={14} className="text-white/20 group-hover:text-emerald-400/60" />
+                                                    <span className="text-sm font-medium text-brand-light truncate">{client.companyName || client.owner}</span>
+                                                </div>
+                                                <p className="text-xs text-brand-light/50 truncate">{client.ownerEmail || client.owner}</p>
+                                                <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
+                                                    <span className="text-[10px] text-emerald-400/70">Partner</span>
+                                                    <Star size={12} className="text-emerald-400" />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="flex flex-wrap gap-4 justify-center text-xs text-brand-light/40 pt-4 border-t border-white/5">
+                                <span>💡 Arrastra clientes entre columnas para actualizar su plan</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'broadcast' && (
+                        <div className="flex justify-center p-8">
+                            <Card className="w-full max-w-lg p-6 space-y-6">
+                                <h3 className="text-lg font-bold text-brand-light flex items-center gap-2"><MessageCircle className="text-brand-gold" size={20} /> Enviar Mensaje Global</h3>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-brand-light/60 mb-2">Tipo de Mensaje</label>
+                                        <div className="flex gap-2">
+                                            <button onClick={() => setBroadcastType('info')} className={`flex-1 py-2 text-xs font-bold rounded-lg border ${broadcastType === 'info' ? 'bg-blue-500/20 border-blue-500 text-blue-400' : 'border-white/10 text-brand-light/40'}`}>INFO</button>
+                                            <button onClick={() => setBroadcastType('warning')} className={`flex-1 py-2 text-xs font-bold rounded-lg border ${broadcastType === 'warning' ? 'bg-yellow-500/20 border-yellow-500 text-yellow-400' : 'border-white/10 text-brand-light/40'}`}>AVISO</button>
+                                            <button onClick={() => setBroadcastType('alert')} className={`flex-1 py-2 text-xs font-bold rounded-lg border ${broadcastType === 'alert' ? 'bg-red-500/20 border-red-500 text-red-400' : 'border-white/10 text-brand-light/40'}`}>ALERTA</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-brand-light/60 mb-2 font-mono uppercase tracking-widest">Contenido del Mensaje</label>
+                                        <textarea
+                                            autoFocus
+                                            value={broadcastMessage}
+                                            onChange={e => setBroadcastMessage(e.target.value)}
+                                            className="w-full bg-white border border-white/10 rounded-2xl p-6 text-brand-deep h-40 focus:border-brand-gold/50 outline-none resize-none relative z-10 cursor-text text-base font-medium"
+                                            placeholder="Escribe aquí el anuncio para todos los negocios..."
+                                        />
+                                    </div>
+                                    <button onClick={handleSendBroadcast} disabled={!broadcastMessage.trim() || loading} className={`w-full py-4 font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 ${!broadcastMessage.trim() || loading ? 'bg-white/5 text-brand-light/20 cursor-not-allowed' : 'bg-brand-gold text-brand-deep hover:bg-brand-gold/90 shadow-brand-gold/20'}`}>
+                                        {loading ? <RefreshCw size={18} className="animate-spin" /> : <MessageCircle size={18} />}
+                                        {loading ? 'Enviando...' : 'Enviar Transmisión'}
+                                    </button>
+                                </div>
+                            </Card>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Team View Modal */}
+            {teamViewLicense && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-brand-deep border border-white/10 rounded-2xl w-full max-w-5xl p-6 shadow-2xl max-h-[85vh] flex flex-col">
+                        <div className="flex items-center justify-between mb-6">
+                            <div>
+                                <h3 className="text-xl font-bold text-brand-light flex items-center gap-2">
+                                    <Users className="text-brand-gold" size={24} />
+                                    {teamViewLicense.companyName || teamViewLicense.owner}
+                                </h3>
+                                <p className="text-sm text-brand-light/50">Miembros del equipo registrados</p>
+                            </div>
+                            <button onClick={() => setTeamViewLicense(null)} className="text-brand-light/40 hover:text-white"><XCircle size={24} /></button>
+                        </div>
+
+                        <div className="flex-1 overflow-auto bg-black/40 rounded-xl border border-white/5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+                            <table className="w-full text-left">
+                                <thead className="bg-brand-gold/10 text-brand-gold uppercase font-bold text-xs sticky top-0 bg-brand-deep z-10">
+                                    <tr>
+                                        <th className="p-4">Usuario</th>
+                                        <th className="p-4">Rol</th>
+                                        <th className="p-4">Email</th>
+                                        <th className="p-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/10">
+                                    {licenses
+                                        .filter(u =>
+                                            (u.spreadsheetId && u.spreadsheetId === teamViewLicense.spreadsheetId) ||
+                                            (u.companyName && teamViewLicense.companyName && u.companyName === teamViewLicense.companyName)
+                                        )
+                                        .sort((a, b) => (a.role === 'owner' ? -1 : 1)) // Owner first
+                                        .map((member, idx) => (
+                                            <tr key={idx} className="hover:bg-white/5 transition-colors">
+                                                <td className="p-4">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${member.role === 'owner' || member.role === 'admin' ? 'bg-brand-gold text-brand-deep' : 'bg-white/10 text-brand-light'}`}>
+                                                            {(member.name || member.email || '?').charAt(0).toUpperCase()}
+                                                        </div>
+                                                        <span className="font-medium text-brand-light">{member.name || 'Sin Nombre'}</span>
+                                                    </div>
+                                                </td>
+                                                <td className="p-4">
+                                                    <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded-full ${member.role === 'owner' ? 'bg-purple-500/20 text-purple-400' : (member.role === 'admin' ? 'bg-brand-gold/20 text-brand-gold' : 'bg-white/10 text-brand-light/60')}`}>
+                                                        {member.role || 'User'}
+                                                    </span>
+                                                </td>
+                                                <td className="p-4 text-sm text-brand-light/60">{member.email}</td>
+                                                <td className="p-4 text-right">
+                                                    <button
+                                                        onClick={() => handleDelete(member)}
+                                                        className="p-1.5 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-lg transition-colors"
+                                                        title="Eliminar Miembro"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="mt-4 pt-4 border-t border-white/10 flex justify-end">
+                            <button onClick={() => setTeamViewLicense(null)} className="px-4 py-2 bg-brand-soft hover:bg-brand-soft/80 text-brand-light rounded-lg transition-colors font-bold text-sm">
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modals */}
+            {isModalOpen && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-brand-deep border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-bold text-brand-light">{editingLicense ? 'Editar Licencia' : 'Registrar Nueva Venta'}</h3>
+                            <button onClick={() => setIsModalOpen(false)} className="text-brand-light/40 hover:text-white"><XCircle size={20} /></button>
+                        </div>
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-brand-light/60 uppercase mb-1">Nombre de la Empresa</label>
+                                <input type="text" value={newLicense.companyName || ''} onChange={e => setNewLicense({ ...newLicense, companyName: e.target.value })} className="w-full bg-brand-soft border border-white/10 rounded-lg p-3 text-brand-light focus:border-brand-gold/50 outline-none" placeholder="Ej. Inmobiliaria Gold" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-brand-light/60 uppercase mb-1">Email del Cliente</label>
+                                <input type="email" required value={newLicense.email} onChange={e => setNewLicense({ ...newLicense, email: e.target.value, owner: newLicense.owner || e.target.value })} className="w-full bg-brand-soft border border-white/10 rounded-lg p-3 text-brand-light focus:border-brand-gold/50 outline-none" placeholder="cliente@empresa.com" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-brand-light/60 uppercase mb-1">Plan</label>
+                                    <select
+                                        value={newLicense.plan}
+                                        onChange={e => {
+                                            const val = e.target.value;
+                                            setNewLicense(prev => ({
+                                                ...prev,
+                                                plan: val,
+                                                // Auto-populate email for Partners/Owner plans
+                                                email: (val === 'socios' || val === 'owner') ? 'publicidadynegociosenlinea@gmail.com' : prev.email
+                                            }));
+                                        }}
+                                        className="w-full bg-brand-soft border border-white/10 rounded-lg p-3 text-brand-light focus:border-brand-gold/50 outline-none"
+                                    >
+                                        <option value="owner">Cuenta Maestra (Owner)</option>
+                                        <option value="pro">Plan Pro (1 Persona)</option>
+                                        <option value="teams">Plan Teams</option>
+                                        <option value="socios">Plan Socios (Multi)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-brand-light/60 uppercase mb-1">Estado</label>
+                                    <select value={newLicense.status} onChange={e => setNewLicense({ ...newLicense, status: e.target.value })} className="w-full bg-brand-soft border border-white/10 rounded-lg p-3 text-brand-light focus:border-brand-gold/50 outline-none">
+                                        <option value="active">Activo</option>
+                                        <option value="inactive">Inactivo</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg border border-white/10">
+                                <input
+                                    type="checkbox"
+                                    checked={newLicense.isClient}
+                                    onChange={e => setNewLicense({ ...newLicense, isClient: e.target.checked })}
+                                    className="w-4 h-4 accent-brand-gold"
+                                />
+                                <div>
+                                    <span className="block text-sm font-bold text-brand-light">Es Cliente Directo</span>
+                                    <span className="block text-xs text-brand-light/50">Muestra este usuario en la lista principal.</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-brand-light/60 uppercase mb-1">ID Hoja de Cálculo (Opcional)</label>
+                                <div className="space-y-2">
+                                    <input
+                                        type="text"
+                                        disabled={autoCreateSheet}
+                                        value={autoCreateSheet ? 'Se generará automáticamente...' : newLicense.spreadsheetId}
+                                        onChange={e => {
+                                            const rawVal = e.target.value;
+                                            // Auto-clean ID if user pastes full URL
+                                            let cleanVal = rawVal;
+                                            if (rawVal.includes('/d/')) {
+                                                cleanVal = rawVal.split('/d/')[1].split('/')[0];
+                                            } else if (rawVal.includes('/edit')) {
+                                                cleanVal = rawVal.split('/edit')[0];
+                                            }
+                                            setNewLicense({ ...newLicense, spreadsheetId: cleanVal });
+                                        }}
+                                        className={`w-full bg-brand-soft border border-white/10 rounded-lg p-3 text-brand-light focus:border-brand-gold/50 outline-none ${autoCreateSheet ? 'opacity-50 cursor-not-allowed italic' : ''}`}
+                                        placeholder="Si ya tiene una hoja creada..."
+                                    />
+                                    {!editingLicense && (
+                                        <div className="flex flex-col gap-2 mt-2">
+                                            <div className="flex items-center gap-2 cursor-pointer" onClick={() => setAutoCreateSheet(!autoCreateSheet)}>
+                                                <div className={`w-4 h-4 rounded border flex items-center justify-center ${autoCreateSheet ? 'bg-brand-gold border-brand-gold' : 'border-white/20'}`}>
+                                                    {autoCreateSheet && <Users size={12} className="text-brand-deep" />}
+                                                </div>
+                                                <span className="text-xs text-brand-gold font-bold select-none">
+                                                    Crear Hoja de Google Automáticamente
+                                                </span>
+                                            </div>
+
+                                            {/* Connection Warning */}
+                                            {autoCreateSheet && !isGoogleConnected && (
+                                                <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex flex-col gap-2 animate-pulse">
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="flex items-center gap-2 text-red-400">
+                                                            <AlertTriangle size={16} />
+                                                            <span className="text-xs font-bold">Google Desconectado</span>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                console.log("Button Clicked: Conectar Ahora");
+                                                                connect();
+                                                            }}
+                                                            className="px-3 py-1 bg-red-500 text-white text-xs font-bold rounded hover:bg-red-600 transition-colors z-50 relative"
+                                                        >
+                                                            Conectar Ahora
+                                                        </button>
+                                                    </div>
+                                                    {googleError && <p className="text-[10px] text-red-300 font-mono">{googleError}</p>}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="pt-4">
+                                <button type="submit" disabled={loading || isCreatingSheet} className="w-full py-3 rounded-xl bg-brand-gold text-brand-deep font-bold hover:bg-brand-gold/90 transition-colors flex items-center justify-center gap-2">
+                                    {isCreatingSheet ? <RefreshCw size={18} className="animate-spin" /> : <Zap size={18} />}
+                                    {isCreatingSheet ? 'Creando Hoja...' : (editingLicense ? 'Guardar Cambios' : 'Confirmar Venta')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {isLegacyModalOpen && (
+                <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+                    <div className="bg-brand-deep/90 border border-white/10 rounded-2xl w-full max-w-4xl p-6 shadow-2xl h-4/5 flex flex-col">
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 className="text-xl font-bold text-brand-light flex items-center gap-2"><Database size={20} className="text-blue-400" /> Datos Recuperados (Legacy)</h3>
+                                <p className="text-sm text-brand-light/40">Copia estos datos para crear las nuevas cuentas.</p>
+                            </div>
+                            <button onClick={() => setIsLegacyModalOpen(false)} className="text-brand-light/40 hover:text-white"><XCircle size={24} /></button>
+                        </div>
+                        <div className="flex-1 overflow-auto bg-black/40 rounded-xl p-4 font-mono text-xs border border-white/5">
+                            <table className="w-full text-left bg-brand-deep/50 rounded-lg overflow-hidden">
+                                <thead className="bg-brand-gold/10 text-brand-gold uppercase font-bold">
+                                    <tr>
+                                        <th className="p-3">Email (Usuario)</th>
+                                        <th className="p-3">Plan</th>
+                                        <th className="p-3">Estado</th>
+                                        <th className="p-3">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/10">
+                                    {legacyUsers.map((row, i) => (
+                                        <tr key={i} className="hover:bg-white/5 transition-colors">
+                                            <td className="p-3 font-medium text-brand-light">{row[2] || 'N/A'}</td>
+                                            <td className="p-3 text-brand-light/80">{row[3] || 'N/A'}</td>
+                                            <td className="p-3">
+                                                <span className={`text-xs px-2 py-1 rounded-full ${row[1] === 'active' || row[1] === 'activa' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                                                    {row[1] || 'Unknown'}
+                                                </span>
+                                            </td>
+                                            <td className="p-3">
+                                                <button onClick={() => {
+                                                    const email = row[2];
+                                                    // DEBUG removed to fix syntax error
+
+                                                    const plan = row[3];
+                                                    const sheetId = row[5];
+                                                    if (email) {
+                                                        setNewLicense(prev => ({ ...prev, email: email, owner: email, plan: plan || 'basic', spreadsheetId: sheetId || '' }));
+                                                        setIsLegacyModalOpen(false);
+                                                        setIsModalOpen(true);
+                                                    }
+                                                }} className="px-3 py-1 bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 rounded text-xs font-bold transition-colors">
+                                                    Migrar
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )
+            }
+        </div >
+    );
+};
+
+export default MasterAdmin;

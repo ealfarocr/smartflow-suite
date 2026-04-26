@@ -1,0 +1,24 @@
+/* Fonts loaded via <link> in index.html for non-blocking render */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-950 text-slate-300 font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading text-slate-50;
+  }
+}
+
+@layer utilities {
+  .text-gradient-gold {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-200 via-amber-400 to-amber-600;
+  }
+  .glass-panel {
+    @apply bg-white/5 backdrop-blur-lg border border-white/10;
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  }
+}

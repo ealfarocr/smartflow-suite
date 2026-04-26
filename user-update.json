@@ -1,0 +1,23 @@
+{
+    "users": [
+        {
+            "localId": "oAinmlhNoUMIq0HiVylwSy4ILtX2",
+            "email": "publicidadynegociosenlinea@gmail.com",
+            "emailVerified": true,
+            "displayName": "EDUARDO ALFARO",
+            "passwordHash": "MTIzNDU2",
+            "providerUserInfo": [
+                {
+                    "providerId": "google.com",
+                    "rawId": "104589239904202648222",
+                    "email": "publicidadynegociosenlinea@gmail.com",
+                    "displayName": "EDUARDO ALFARO"
+                },
+                {
+                    "providerId": "password",
+                    "email": "publicidadynegociosenlinea@gmail.com"
+                }
+            ]
+        }
+    ]
+}

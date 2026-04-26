@@ -1,0 +1,17 @@
+DETALLE DE PROPIEDADES EN FIREBASE:
+====================================
+
+ 84 | Bodega Curridabat (ID: 1766150321291)
+ 59 | Bodega San Sebastián (ID: 1766150612367)
+ 50 | Bodega General (ID: 1766151023744)
+ 49 | Edificio Apartamentos Zapote (ID: 1766150404618)
+ 46 | Bodega Guácimo Limón (ID: 1766150661426)
+ 41 | Edificio Apartamentos Curridabat (ID: 1766150457263)
+ 19 | Casa Barrio Dent (ID: 1766150190690)
+ 19 | Bodega Cañas (ID: 1766150693361)
+ 15 | Apartamento Loft Los Yoses (ID: 1766150930193)
+  3 | BUSCA BODEGA (ID: 1770150533180)
+  1 | Apartamento Barrio Escalante (ID: 1766150849651)
+  0 | No indica (ID: 1766150356036)
+------------------------------------
+TOTAL: 386 (de 12 propiedades)

@@ -1,0 +1,24 @@
+{
+  "projects": {
+    "default": "smartflow-saas"
+  },
+  "targets": {
+    "smartflow-saas": {
+      "hosting": {
+        "suite": [
+          "smartflow-saas"
+        ],
+        "landing": [
+          "smartflow-saas-landing"
+        ],
+        "go": [
+          "smartflow-saas-go"
+        ],
+        "ads": [
+          "smartflow-ads"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

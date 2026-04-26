@@ -1,0 +1,38 @@
+﻿============================================================
+STEP 1: Creating "Taller San Sebasti├ín" as separate property
+============================================================
+Ô£ô Created: Taller San Sebasti├ín (ID: mE6K1ERRhse81oRFJNZ7)
+
+============================================================
+STEP 2: Finding leads with "Taller San Sebasti├ín" variations
+============================================================
+Found 0 leads with "Taller" in property name
+
+============================================================
+STEP 3: Reassigning leads to "Taller San Sebasti├ín"
+============================================================
+No leads found with "Taller" keyword.
+Checking if any leads were incorrectly merged...
+
+============================================================
+STEP 4: Updating lead counts
+============================================================
+  Casa Barrio Dent: 19 leads
+  Bodega Curridabat: 84 leads
+  Edificio Apartamentos Zapote: 49 leads
+  Edificio Apartamentos Curridabat: 41 leads
+  Bodega San Sebasti├ín: 59 leads
+  Bodega Gu├ícimo Lim├│n: 46 leads
+  Bodega Ca├▒as: 19 leads
+  Apartamento Barrio Escalante: 1 leads
+  Apartamento Loft Los Yoses: 15 leads
+  Bodega General: 30 leads
+  Busca Propiedades: 3 leads
+  Bodegas Renta Fija: 4 leads
+  Taller San Sebasti├ín: 0 leads
+  Bodegas Lindora Renta Fija: 12 leads
+  Bodegas Coyol Gaudi: 4 leads
+
+============================================================
+DONE!
+============================================================

@@ -1,0 +1,12 @@
+import React from 'react';
+
+const Agenda = () => {
+    return (
+        <div className="p-8 text-white">
+            <h1 className="text-2xl font-bold">Agenda (Maintenance Mode)</h1>
+            <p className="opacity-60">Restoring functionality...</p>
+        </div>
+    );
+};
+
+export default Agenda;

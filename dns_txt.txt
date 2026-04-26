@@ -1,0 +1,3 @@
+﻿facebook-domain-verification=po2i5z7k2n3i3khy3zgj1ogbmjiz2d
+google-site-verification=nhgbbku2iVC7v9wfRJDjknN2kABXyG5rzPolT6wKYoE
+v=spf1 include:mail.mailingboss.net include:mail.l4email.com ~all

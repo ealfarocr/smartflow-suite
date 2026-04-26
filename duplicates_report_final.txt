@@ -1,0 +1,74 @@
+Total Leads en DB: 239
+--- ID DISTRIBUTION ---
+{
+  "SIGNATURE_REAL_ESTATE_DB_1766105902190": 229,
+  "1bCISkUR2T8jLZPk_W2Uy7WWjmgn4cMkh": 1,
+  "1hG_boSYOBrmS-b7JoYbi4H8VMkt1br0ZgeZzjzHeWEw": 1,
+  "comp_1765931029780_fcj4d": 2,
+  "MEXICO_PROPIEDADES_MAIN_DB_V1": 1,
+  "1j1IVtGl51r6F2R-yS14IaBUI9mBzCgOvdO83EaeeWG0": 2,
+  "CM_DB_1766990931492": 2,
+  "LOTES_Y_QUINTAS_GUANACASTE_DB_1766081458679": 1
+}
+
+Leads para Signature Real Estate (SIGNATURE_REAL_ESTATE_DB_1766105902190): 229
+
+--- REPORTE DE LEADS DUPLICADOS (SIGNATURE REAL ESTATE) ---
+
+1. NOMBRE: "Randall Mora Segura"
+   (Se encontraron 2 copias)
+   - ID: 12 | Email: N/A | Phone: 88567598 | Estado: SIN_RESPONDER
+   - ID: 13 | Email: N/A | Phone: 88567598 | Estado: DESCARTADO
+
+2. NOMBRE: "José Paz"
+   (Se encontraron 2 copias)
+   - ID: 127 | Email: N/A | Phone: 83983041 | Estado: CALIENTE
+   - ID: 210 | Email: N/A | Phone: 83983041 | Estado: TIBIO
+
+3. NOMBRE: "Nelson Oconitrillo"
+   (Se encontraron 2 copias)
+   - ID: 113 | Email: N/A | Phone: 88288246 | Estado: TIBIO
+   - ID: 212 | Email: N/A | Phone: 88288246 | Estado: TIBIO
+
+4. NOMBRE: "Jorge"
+   (Se encontraron 2 copias)
+   - ID: 102 | Email: N/A | Phone: 84009807 | Estado: TIBIO
+   - ID: 24 | Email: N/A | Phone: 84009807 | Estado: CALIENTE
+
+5. NOMBRE: "José Garita"
+   (Se encontraron 2 copias)
+   - ID: 103 | Email: N/A | Phone: 85961690 | Estado: TIBIO
+   - ID: 4 | Email: N/A | Phone: 85961690 | Estado: SIN_RESPONDER
+
+6. NOMBRE: "Manuel Sequeira"
+   (Se encontraron 2 copias)
+   - ID: 165 | Email: N/A | Phone: 88750986 | Estado: TIBIO
+   - ID: 41 | Email: N/A | Phone: 89218914 | Estado: TIBIO
+
+7. NOMBRE: "Sin Nombre"
+   (Se encontraron 3 copias)
+   - ID: 45 | Email: N/A | Phone: 88854506 | Estado: SIN_RESPONDER
+   - ID: 47 | Email: N/A | Phone: 89677671 | Estado: SIN_RESPONDER
+   - ID: 9 | Email: N/A | Phone: 71043790 | Estado: SIN_RESPONDER
+
+8. NOMBRE: "José"
+   (Se encontraron 2 copias)
+   - ID: 226 | Email: N/A | Phone: 88288249 | Estado: CALIENTE
+   - ID: 58 | Email: N/A | Phone: 88288249 | Estado: CALIENTE
+
+9. NOMBRE: "Manuel Castro"
+   (Se encontraron 2 copias)
+   - ID: 199 | Email: N/A | Phone: 70121573 | Estado: TIBIO
+   - ID: 82 | Email: N/A | Phone: 70121573 | Estado: CALIENTE
+
+10. NOMBRE: "Alexander Sánchez"
+   (Se encontraron 2 copias)
+   - ID: 104 | Email: N/A | Phone: 87018686 | Estado: CALIENTE
+   - ID: 92 | Email: N/A | Phone: 87018686 | Estado: TIBIO
+
+11. NOMBRE: "Alexander "
+   (Se encontraron 2 copias)
+   - ID: 106 | Email: N/A | Phone: 63900886 | Estado: CALIENTE
+   - ID: 94 | Email: N/A | Phone: 63900886 | Estado: CALIENTE
+
+------------------------

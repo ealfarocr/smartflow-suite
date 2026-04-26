@@ -1,0 +1,55 @@
+﻿============================================================
+STEP 1: Getting current properties from Firebase
+============================================================
+Current properties in Firebase:
+  - Casa Barrio Dent
+  - Bodega Curridabat
+  - Edificio Apartamentos Zapote
+  - Edificio Apartamentos Curridabat
+  - Bodega San Sebasti├ín
+  - Bodega Gu├ícimo Lim├│n
+  - Bodega Ca├▒as
+  - Apartamento Barrio Escalante
+  - Apartamento Loft Los Yoses
+  - Bodega General
+  - Busca Propiedades
+  - Bodegas Renta Fija
+  - Bodegas Lindora Renta Fija
+  - Bodegas Coyol Gaudi
+
+============================================================
+STEP 2: Comparing with canonical list
+============================================================
+Properties to ADD: None
+Properties to DELETE: None
+
+============================================================
+STEP 4: Normalizing property names in leads
+============================================================
+Total leads to process: 386
+
+  Ô£ô Updated: 0 leads
+  Ôùï Skipped (already correct): 386 leads
+  Ô£ù Unmapped: 0 leads
+
+============================================================
+STEP 5: Updating lead counts per property
+============================================================
+  Casa Barrio Dent: 19 leads
+  Bodega Curridabat: 84 leads
+  Edificio Apartamentos Zapote: 49 leads
+  Edificio Apartamentos Curridabat: 41 leads
+  Bodega San Sebasti├ín: 59 leads
+  Bodega Gu├ícimo Lim├│n: 46 leads
+  Bodega Ca├▒as: 19 leads
+  Apartamento Barrio Escalante: 1 leads
+  Apartamento Loft Los Yoses: 15 leads
+  Bodega General: 30 leads
+  Busca Propiedades: 3 leads
+  Bodegas Renta Fija: 4 leads
+  Bodegas Lindora Renta Fija: 12 leads
+  Bodegas Coyol Gaudi: 4 leads
+
+============================================================
+TOTAL LEADS ASSIGNED: 386
+============================================================

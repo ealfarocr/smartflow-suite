@@ -1,0 +1,64 @@
+{
+    "hosting": [
+        {
+            "target": "suite",
+            "public": "dist",
+            "ignore": [
+                "firebase.json",
+                "**/.*",
+                "**/node_modules/**"
+            ],
+            "rewrites": [
+                {
+                    "source": "/go/**",
+                    "function": "captureAndRedirect"
+                },
+                {
+                    "source": "**",
+                    "destination": "/index.html"
+                }
+            ]
+        },
+        {
+            "target": "landing",
+            "public": "landing-page",
+            "ignore": [
+                "firebase.json",
+                "**/.*",
+                "**/node_modules/**"
+            ]
+        },
+        {
+            "target": "go",
+            "public": "public/go",
+            "rewrites": [
+                {
+                    "source": "**",
+                    "function": "captureAndRedirect"
+                }
+            ]
+        },
+        {
+            "target": "ads",
+            "public": "ads-dist",
+            "ignore": [
+                "firebase.json",
+                "**/.*",
+                "**/node_modules/**"
+            ],
+            "rewrites": [
+                {
+                    "source": "**",
+                    "destination": "/index.html"
+                }
+            ]
+        }
+    ],
+    "firestore": {
+        "rules": "firestore.rules"
+    },
+    "functions": {
+        "source": "functions",
+        "runtime": "nodejs20"
+    }
+}

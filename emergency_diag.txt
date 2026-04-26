@@ -1,0 +1,101 @@
+🚨 DIAGNÓSTICO DE EMERGENCIA
+Hora: 2026-01-08T23:10:31.640Z
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📊 USUARIOS: 17 documentos
+
+🏢 publicidadynegociosenlinea@gmail.com
+   isClient: true
+   companyName: SIGNATURE REAL ESTATE
+   role: owner
+
+🏢 publicidadynegociosenlinea@gmail.com
+   isClient: true
+   companyName: LOTES Y QUINTAS GUANACASTE
+   role: owner
+
+🏢 motosnuevascostarica@gmail.com
+   isClient: true
+   companyName: CUENTA DE PRUEBA
+   role: admin
+
+👤 damianramirzlaban@gmail.com
+   isClient: undefined
+   companyName: N/A
+   role: user
+
+🏢 motosnuevascostarica@gmail.com
+   isClient: true
+   companyName: PRUEBA001
+   role: admin
+
+🏢 publicidadynegociosenlinea@gmail.com
+   isClient: true
+   companyName: MEXICO 2026
+   role: owner
+
+👤 trabajandodesdecasa00@gmail.com
+   isClient: undefined
+   companyName: SIGNATURE REAL ESTATE
+   role: user
+
+👤 publicidadynegociosenlinea@gmail.com
+   isClient: undefined
+   companyName: N/A
+   role: admin
+
+👤 innovacodeia@gmail.com
+   isClient: undefined
+   companyName: N/A
+   role: user
+
+👤 xochilt@niveshrealestate.com
+   isClient: undefined
+   companyName: MEXICO 2026
+   role: admin
+
+👤 cramirezvargas@gmail.com
+   isClient: undefined
+   companyName: LOTES Y QUINTAS GUANACASTE
+   role: admin
+
+👤 mweston@sp-realestate.net
+   isClient: undefined
+   companyName: SIGNATURE REAL ESTATE
+   role: admin
+
+👤 marcelaorozcobaltodano@gmail.com
+   isClient: undefined
+   companyName: SIGNATURE REAL ESTATE
+   role: admin
+
+👤 trabajandodesdecasa00@gmail.com
+   isClient: undefined
+   companyName: SIGNATURE REAL ESTATE
+   role: user
+
+👤 trabajandodesdecasa00@gmail.com
+   isClient: undefined
+   companyName: CUENTA DE PRUEBA
+   role: user
+
+👤 trabajandodesdecasa00@gmail.com
+   isClient: undefined
+   companyName: Agencia Inmobiliaria
+   role: user
+
+👤 publicidadynegociosenlinea@gmail.com
+   isClient: undefined
+   companyName: Agencia Inmobiliaria
+   role: admin
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📈 RESUMEN:
+   Total usuarios: 17
+   Clientes (isClient=true): 5
+   Miembros de equipo: 12
+
+📜 LICENCIAS: 2 documentos
+   -  HP2304087126: sin info
+   - czFTJ33ku2QAOwedvaPw: sin info

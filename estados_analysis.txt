@@ -1,0 +1,48 @@
+Hojas: Requerimientos - Tibio, Frío-Nuevo, Caliente - Interesado, Tibio - Seguimiento, Sin Responder, Broker, Descartados, Cierre Ganado, BASE COMPLETA, Agenda
+
+Hoja seleccionada: BASE COMPLETA
+
+Headers:
+  [0] ID
+  [1] INGRESO
+  [2] NOMBRE
+  [3] EMPRESA
+  [4] TELEFONO
+  [5] EMAIL
+  [6] PROPIEDAD
+  [7] Enero-2026
+  [8] OBSERVACIONES
+  [9] COMENTARIOS
+  [10] ESTADO
+  [11] PRECIO
+  [12] 
+  [13] 
+  [14] 
+  [15] 
+  [16] 
+  [17] 
+  [18] 
+  [19] 
+  [20] 
+  [21] 
+  [22] 
+  [23] 
+  [24] 
+  [25] 
+  [26] 
+  [27] 
+  [28] 
+  [29] 
+  [30] 
+  [31] 
+
+Columna ESTADO: 10
+
+=== VALORES ÚNICOS DE ESTADO ===
+  "SIN_RESPONDER": 81
+  "SIN RESPONDER": 58
+  "CALIENTE": 36
+  "DESCARTADO": 19
+  "BROKER": 17
+
+Total: 211

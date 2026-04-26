@@ -1,0 +1,33 @@
+🔍 Verificando usuarios en Firebase...
+
+📊 Total de usuarios en la base de datos: 17
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📧 Buscando: mweston@sp-realestate.net
+   ✅ ENCONTRADO
+   📋 ID: user_1766106643918
+   👤 Nombre: MARY ANN
+   🏢 Company ID: SIGNATURE_REAL_ESTATE_DB_1766105902190
+   🏷️ Company Name: SIGNATURE REAL ESTATE
+   👔 Rol: admin
+   📅 Último Login: 2025-12-19T01:10:43.918Z
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📧 Buscando: marcelaorozcobaltodano@gmail.com
+   ✅ ENCONTRADO
+   📋 ID: user_1766106693278
+   👤 Nombre: MARCELA OROZCO
+   🏢 Company ID: SIGNATURE_REAL_ESTATE_DB_1766105902190
+   🏷️ Company Name: SIGNATURE REAL ESTATE
+   👔 Rol: admin
+   📅 Último Login: 2025-12-19T01:11:33.279Z
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🏢 TODOS LOS USUARIOS DE "SIGNATURE REAL ESTATE":
+
+   - publicidadynegociosenlinea@gmail.com (contacto@metamorfosisadsdigital.com) - Rol: owner
+   - trabajandodesdecasa00@gmail.com (Trabaja Desde Casa) - Rol: user
+   - mweston@sp-realestate.net (MARY ANN) - Rol: admin
+   - marcelaorozcobaltodano@gmail.com (MARCELA OROZCO) - Rol: admin
+   - trabajandodesdecasa00@gmail.com (EDUARDO PRUEBAS) - Rol: user

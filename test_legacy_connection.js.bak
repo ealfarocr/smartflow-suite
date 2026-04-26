@@ -1,0 +1,37 @@
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection, getDocs } from 'firebase/firestore';
+
+const firebaseConfig = {
+    apiKey: "AIzaSyB0Ncke0gBhFqtZxC_ihdECezqAqSE3kKc",
+    authDomain: "smartflow-saas.firebaseapp.com",
+    projectId: "smartflow-saas",
+    storageBucket: "smartflow-saas.firebasestorage.app",
+    messagingSenderId: "120451243451",
+    appId: "1:120451243451:web:3e62c89e3e726f6de7bded"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+async function testConnection() {
+    console.log("🕵️ TESTING LEGACY CONNECTION...");
+    try {
+        const usersSnap = await getDocs(collection(db, 'users'));
+        console.log(`✅ CONNECTION SUCCESSFUL!`);
+        console.log(`📊 Users Found: ${usersSnap.size}`);
+
+        if (usersSnap.size > 0) {
+            console.log("🎉 DATA FOUND! This is the correct database.");
+            usersSnap.docs.slice(0, 3).forEach(doc => {
+                console.log(` - User: ${doc.data().email || doc.id}`);
+            });
+        } else {
+            console.log("⚠️ Connected, but database is empty (0 users).");
+        }
+    } catch (e) {
+        console.error("❌ CONNECTION FAILED:", e.message);
+    }
+    process.exit(0);
+}
+
+testConnection();

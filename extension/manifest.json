@@ -1,0 +1,70 @@
+{
+    "manifest_version": 3,
+    "name": "SmartFlow WhatsApp Connector",
+    "version": "1.0.19",
+    "description": "Captura leads desde WhatsApp Web y envíalos a SmartFlow Suite con un solo click",
+    "permissions": [
+        "storage",
+        "activeTab"
+    ],
+    "host_permissions": [
+        "https://web.whatsapp.com/*",
+        "https://identitytoolkit.googleapis.com/*",
+        "https://firestore.googleapis.com/*"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "48": "icons/icon48.png",
+            "128": "icons/icon128.png"
+        }
+    },
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://web.whatsapp.com/*"
+            ],
+            "js": [
+                "firebase-config.js",
+                "content.js"
+            ],
+            "css": [
+                "styles.css"
+            ],
+            "run_at": "document_idle"
+        },
+        {
+            "matches": [
+                "https://smartflow-saas.web.app/*",
+                "https://smartflow-suite.web.app/*",
+                "https://smartflow-saas.firebaseapp.com/*",
+                "http://localhost:5173/*",
+                "http://localhost:3000/*"
+            ],
+            "js": [
+                "sync-auth.js"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "background": {
+        "service_worker": "background.js",
+        "type": "module"
+    },
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "icons/*"
+            ],
+            "matches": [
+                "https://web.whatsapp.com/*"
+            ]
+        }
+    ]
+}

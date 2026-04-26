@@ -1,0 +1,76 @@
+﻿­ƒöì Verificando leads de: LOTES_Y_QUINTAS_GUANACASTE_DB_1766081458679
+
+Ô£à Encontrados 8 leads:
+
+--- Lead 1 ---
+   ID: 1767210303908
+   Nombre: JUAN CARLOS CALDERON
+   Tel├®fono: 88165098
+   Fuente: WhatsApp
+   ImportedVia: N/A
+   Fecha: 2025-12-31T19:45:03.908Z
+   Estado: FRIO
+
+--- Lead 2 ---
+   ID: 1768930921531
+   Nombre: Estefanny Nu├▒ez Ramirez
+   Tel├®fono: 89105641
+   Fuente: WhatsApp
+   ImportedVia: N/A
+   Fecha: 2026-01-20T17:42:01.531Z
+   Estado: CALIENTE
+
+--- Lead 3 ---
+   ID: 1768931235424
+   Nombre: Peggy Araya
+   Tel├®fono: 61872417
+   Fuente: WhatsApp
+   ImportedVia: N/A
+   Fecha: 2026-01-20T17:47:15.424Z
+   Estado: CALIENTE
+
+--- Lead 4 ---
+   ID: 1769205896865
+   Nombre: Ariana D├¡az
+   Tel├®fono: 85428017
+   Fuente: Manual
+   ImportedVia: N/A
+   Fecha: 2026-01-23T22:04:56.865Z
+   Estado: CALIENTE
+
+--- Lead 5 ---
+   ID: 1769268005545
+   Nombre: Elieth Morales 
+   Tel├®fono: 83089243
+   Fuente: WhatsApp
+   ImportedVia: N/A
+   Fecha: 2026-01-24T15:20:05.545Z
+   Estado: CALIENTE
+
+--- Lead 6 ---
+   ID: 1769362390387
+   Nombre: Hans Castillo (Hanky)
+   Tel├®fono: 72612925
+   Fuente: Manual
+   ImportedVia: N/A
+   Fecha: 2026-01-25T17:33:10.387Z
+   Estado: CALIENTE
+
+--- Lead 7 ---
+   ID: 1769393228794
+   Nombre: Yadira Retana
+   Tel├®fono: 88422480
+   Fuente: WhatsApp
+   ImportedVia: N/A
+   Fecha: 2026-01-26T02:07:08.794Z
+   Estado: TIBIO
+
+--- Lead 8 ---
+   ID: 1769481642133
+   Nombre: Josue
+   Tel├®fono: 71484003
+   Fuente: WhatsApp
+   ImportedVia: N/A
+   Fecha: 2026-01-27T02:40:42.133Z
+   Estado: FRIO
+

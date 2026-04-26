@@ -1,0 +1,76 @@
+
+> smartflow-suite@0.0.0 build
+> vite build
+
+[36mvite v7.2.4 [32mbuilding client environment for production...[36m[39m
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+transforming...
+[33m[plugin vite:esbuild] src/context/GoogleContext.jsx: [33mDuplicate key "consolidateDatabase" in object literal[33m
+1395 |              },
+1396 |              bulkUpdateLeads,
+1397 |              consolidateDatabase
+     |              ^
+1398 |          }}>
+1399 |              {children}
+[39m
+[32m✓[39m 1830 modules transformed.
+[31m✗[39m Build failed in 4.49s
+[31merror during build:
+[31m[vite:esbuild] Transform failed with 5 errors:
+C:/Users/PC/APPS ANTIGRAVITY/SMARTFLOW SUITE/src/pages/Properties.jsx:1452:34: ERROR: Unexpected closing "form" tag does not match opening "div" tag
+C:/Users/PC/APPS ANTIGRAVITY/SMARTFLOW SUITE/src/pages/Properties.jsx:1453:30: ERROR: Unexpected closing "div" tag does not match opening "form" tag
+C:/Users/PC/APPS ANTIGRAVITY/SMARTFLOW SUITE/src/pages/Properties.jsx:1454:26: ERROR: Unexpected closing "motion.div" tag does not match opening "div" tag
+C:/Users/PC/APPS ANTIGRAVITY/SMARTFLOW SUITE/src/pages/Properties.jsx:1458:14: ERROR: Unexpected closing "AnimatePresence" tag does not match opening "motion.div" tag
+C:/Users/PC/APPS ANTIGRAVITY/SMARTFLOW SUITE/src/pages/Properties.jsx:1459:15: ERROR: Unterminated regular expression[31m
+file: [36mC:/Users/PC/APPS ANTIGRAVITY/SMARTFLOW SUITE/src/pages/Properties.jsx:1452:34[31m
+[33m
+[33mUnexpected closing "form" tag does not match opening "div" tag[33m
+1450 |                                              </div>
+1451 |                                          </div>
+1452 |                                  </form>
+     |                                    ^
+1453 |                              </div>
+1454 |                          </motion.div >
+
+[33mUnexpected closing "div" tag does not match opening "form" tag[33m
+1451 |                                          </div>
+1452 |                                  </form>
+1453 |                              </div>
+     |                                ^
+1454 |                          </motion.div >
+1455 |                      </motion.div >
+
+[33mUnexpected closing "motion.div" tag does not match opening "div" tag[33m
+1452 |                                  </form>
+1453 |                              </div>
+1454 |                          </motion.div >
+     |                            ^
+1455 |                      </motion.div >
+1456 |                  )
+
+[33mUnexpected closing "AnimatePresence" tag does not match opening "motion.div" tag[33m
+1456 |                  )
+1457 |                  }
+1458 |              </AnimatePresence >
+     |                ^
+1459 |          </div >
+1460 |      );
+
+[33mUnterminated regular expression[33m
+1457 |                  }
+1458 |              </AnimatePresence >
+1459 |          </div >
+     |                 ^
+1460 |      );
+1461 |  };
+[31m
+    at failureErrorWithLog (C:\Users\PC\APPS ANTIGRAVITY\SMARTFLOW SUITE\node_modules\esbuild\lib\main.js:1467:15)
+    at C:\Users\PC\APPS ANTIGRAVITY\SMARTFLOW SUITE\node_modules\esbuild\lib\main.js:736:50
+    at responseCallbacks.<computed> (C:\Users\PC\APPS ANTIGRAVITY\SMARTFLOW SUITE\node_modules\esbuild\lib\main.js:603:9)
+    at handleIncomingPacket (C:\Users\PC\APPS ANTIGRAVITY\SMARTFLOW SUITE\node_modules\esbuild\lib\main.js:658:12)
+    at Socket.readFromStdout (C:\Users\PC\APPS ANTIGRAVITY\SMARTFLOW SUITE\node_modules\esbuild\lib\main.js:581:7)
+    at Socket.emit (node:events:508:28)
+    at addChunk (node:internal/streams/readable:559:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+    at Readable.push (node:internal/streams/readable:390:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)[39m

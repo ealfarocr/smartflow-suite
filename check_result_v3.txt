@@ -1,0 +1,41 @@
+﻿­ƒöì Leyendo TODOS los leads para encontrar el ├║ltimo absoluto...
+
+­ƒôè Total de documentos le├¡dos: 232
+
+­ƒÅå TOP 5 LEADS M├üS RECIENTES:
+============================================================
+#1
+   ID: whatsapp_1769721098478_rxjfj91hz
+   Nombre: Lilly
+   CompanyId: SIGNATURE_REAL_ESTATE_DB_1766105902190
+   Fuente: WhatsApp Web
+   Fecha: 2026-01-29T21:11:38.488Z
+---------------------------------------------------
+#2
+   ID: 1769481642133
+   Nombre: Josue
+   CompanyId: LOTES_Y_QUINTAS_GUANACASTE_DB_1766081458679
+   Fuente: undefined
+   Fecha: 2026-01-27T02:40:42.133Z
+---------------------------------------------------
+#3
+   ID: 1769400305129
+   Nombre: Lisandro Murillo
+   CompanyId: GIGA_REAL_STATE_DB_1768807087661
+   Fuente: undefined
+   Fecha: 2026-01-26T04:05:05.129Z
+---------------------------------------------------
+#4
+   ID: 1769393228794
+   Nombre: Yadira Retana
+   CompanyId: LOTES_Y_QUINTAS_GUANACASTE_DB_1766081458679
+   Fuente: undefined
+   Fecha: 2026-01-26T02:07:08.794Z
+---------------------------------------------------
+#5
+   ID: 1769362390387
+   Nombre: Hans Castillo (Hanky)
+   CompanyId: LOTES_Y_QUINTAS_GUANACASTE_DB_1766081458679
+   Fuente: undefined
+   Fecha: 2026-01-25T17:33:10.387Z
+---------------------------------------------------

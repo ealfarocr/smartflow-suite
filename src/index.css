@@ -1,0 +1,535 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Light Mode (Default) - HIGH CONTRAST VERSION */
+    --color-brand-deep: #E8E8E8;
+    --color-brand-soft: #FFFFFF;
+    --color-brand-gold: #996515;
+    /* Rich dark gold for high contrast */
+    --color-brand-light: #111827;
+    /* Near-black for text */
+
+    /* Additional light mode specific variables */
+    --color-text-primary: #111827;
+    --color-text-secondary: #374151;
+    --color-text-muted: #4B5563;
+    --color-border: rgba(0, 0, 0, 0.15);
+    --color-panel-bg: rgba(255, 255, 255, 0.98);
+    --color-input-bg: #FFFFFF;
+    --color-card-bg: #FFFFFF;
+    --color-sidebar-bg: #F3F4F6;
+  }
+
+  .dark {
+    /* Dark Mode (Luxury Gold - Adjusted Visibility) */
+    --color-brand-deep: #0F172A;
+    /* Slate 900 - Richer Dark */
+    --color-brand-soft: #1E293B;
+    /* Slate 800 - Lighter Panel */
+    --color-brand-gold: #C5A059;
+    --color-brand-light: #F8FAFC;
+    /* Slate 50 - Brighter Text */
+
+    /* Dark mode specific variables */
+    --color-text-primary: #F8FAFC;
+    --color-text-secondary: #CBD5E1;
+    --color-text-muted: #94A3B8;
+    --color-border: rgba(255, 255, 255, 0.1);
+    --color-panel-bg: rgba(255, 255, 255, 0.03);
+    --color-input-bg: rgba(0, 0, 0, 0.3);
+    --color-card-bg: #1E293B;
+    --color-sidebar-bg: #0F172A;
+  }
+
+  /* Holographic / Neon Theme */
+
+  /* Premium Slate - Luxury Real Estate */
+  /* Uses theme variable so it responds to dark/light toggle */
+  body {
+    background-color: var(--color-brand-deep);
+    color: var(--color-text-primary);
+    overscroll-behavior-y: none;
+    /* Prevent pull-to-refresh bounce */
+    @apply font-sans antialiased;
+  }
+
+  /* Global text color inheritance from CSS variables */
+  /* Dark mode: light text. Light mode: dark text */
+  .dark {
+    color: #F8FAFC;
+  }
+
+  :root:not(.dark) {
+    color: #111827;
+  }
+
+  /* ULTRA AGGRESSIVE: Force ALL white text to dark in light mode */
+  :root:not(.dark) .text-white,
+  :root:not(.dark) .text-brand-light,
+  :root:not(.dark) [class*="text-white"],
+  :root:not(.dark) h1,
+  :root:not(.dark) h2,
+  :root:not(.dark) h3,
+  :root:not(.dark) h4,
+  :root:not(.dark) h5,
+  :root:not(.dark) h6 {
+    color: #111827 !important;
+  }
+
+  :root:not(.dark) p,
+  :root:not(.dark) span:not(.preserve-color),
+  :root:not(.dark) label,
+  :root:not(.dark) .text-white\/90,
+  :root:not(.dark) .text-white\/80,
+  :root:not(.dark) .text-white\/70,
+  :root:not(.dark) .text-white\/60,
+  :root:not(.dark) .text-white\/50,
+  :root:not(.dark) .text-white\/40,
+  :root:not(.dark) .text-white\/30,
+  :root:not(.dark) .text-white\/20,
+  :root:not(.dark) .text-brand-light\/90,
+  :root:not(.dark) .text-brand-light\/80,
+  :root:not(.dark) .text-brand-light\/70,
+  :root:not(.dark) .text-brand-light\/60,
+  :root:not(.dark) .text-brand-light\/50,
+  :root:not(.dark) .text-brand-light\/40,
+  :root:not(.dark) .text-brand-light\/30 {
+    color: #374151 !important;
+  }
+
+  /* Light mode background fixes */
+  :root:not(.dark) .bg-brand-deep,
+  :root:not(.dark) .bg-brand-soft {
+    background-color: var(--color-card-bg) !important;
+    border: 1px solid var(--color-border) !important;
+  }
+
+  /* Light mode border fixes */
+  :root:not(.dark) .border-white\/10,
+  :root:not(.dark) .border-white\/5 {
+    border-color: rgba(0, 0, 0, 0.08) !important;
+  }
+
+  /* Light mode: Remove blur effects completely */
+  :root:not(.dark) .backdrop-blur-md,
+  :root:not(.dark) .backdrop-blur-sm,
+  :root:not(.dark) .backdrop-blur-xl,
+  :root:not(.dark) .backdrop-blur {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Solid backgrounds in light mode */
+  :root:not(.dark) .bg-white\/\[0\.03\],
+  :root:not(.dark) .bg-white\/5,
+  :root:not(.dark) .bg-white\/10 {
+    background-color: #FFFFFF !important;
+  }
+
+  /* Remove the animated overlay - clean solid background */
+  body::before {
+    display: none;
+  }
+}
+
+@layer components {
+
+  /* Holographic Glass Panel - Dark Mode Default */
+  .glass-panel {
+    @apply bg-white/[0.03] backdrop-blur-md border border-white/10 shadow-2xl;
+    /* Iridescent Border Effect */
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.05),
+      0 0 20px rgba(0, 240, 255, 0.1);
+  }
+
+  /* Glass Panel - Light Mode Override - FULLY SOLID */
+  :root:not(.dark) .glass-panel {
+    background-color: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid #D1D5DB !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+  }
+
+  /* Interactive Hover State */
+  .glass-panel-hover {
+    @apply transition-all duration-300;
+  }
+
+  .glass-panel-hover:hover {
+    @apply bg-white/10 border-brand-gold;
+    box-shadow:
+      0 0 0 1px rgba(197, 160, 89, 0.5),
+      0 0 30px rgba(197, 160, 89, 0.3);
+  }
+
+  :root:not(.dark) .glass-panel-hover:hover {
+    @apply bg-gray-50;
+    border-color: var(--color-brand-gold);
+    box-shadow: 0 4px 12px rgba(184, 134, 11, 0.15);
+  }
+
+  /* Neon Borders (Cyan & Magenta Accents) */
+  .neon-border-cyan {
+    border: 1px solid #00F0FF;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.5), inset 0 0 20px rgba(0, 240, 255, 0.2);
+  }
+
+  .neon-border-magenta {
+    border: 1px solid #FF003C;
+    box-shadow: 0 0 10px rgba(255, 0, 60, 0.5), inset 0 0 20px rgba(255, 0, 60, 0.2);
+  }
+
+  .neon-text-glow {
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5), 0 0 20px rgba(255, 255, 255, 0.3);
+  }
+
+  /* Light mode: Remove neon effects */
+  :root:not(.dark) .neon-border-cyan,
+  :root:not(.dark) .neon-border-magenta {
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: none;
+  }
+
+  :root:not(.dark) .neon-text-glow {
+    text-shadow: none;
+  }
+
+  /* Holographic Inputs - Dark Mode Default */
+  .glass-input {
+    @apply bg-black/30 border border-white/10 text-white placeholder:text-white/30 rounded-lg backdrop-blur-sm transition-all duration-300;
+  }
+
+  .glass-input:focus {
+    @apply bg-black/50 border-cyan-400 outline-none;
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+  }
+
+  /* Glass Input - Light Mode Override */
+  :root:not(.dark) .glass-input {
+    @apply bg-white border border-gray-200 text-gray-900 placeholder:text-gray-400 rounded-lg transition-all duration-300;
+  }
+
+  :root:not(.dark) .glass-input:focus {
+    @apply bg-white border-blue-400 outline-none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+
+  /* Premium 3D Container - Dark Mode Default */
+  .premium-container {
+    @apply bg-white/[0.03] backdrop-blur-xl rounded-3xl;
+    border: 1px solid rgba(0, 220, 255, 0.4);
+    box-shadow:
+      /* Inner top highlight */
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+      /* INTENSE Cyan edge glow - all around */
+      0 0 30px rgba(0, 220, 255, 0.25),
+      0 0 60px rgba(0, 220, 255, 0.15),
+      /* Cyan accent on top edge */
+      0 -2px 40px rgba(0, 240, 255, 0.3),
+      /* Deep shadow for 3D lift */
+      0 30px 60px -15px rgba(0, 0, 0, 0.5),
+      /* Outer ambient glow */
+      0 0 100px rgba(0, 200, 255, 0.12);
+  }
+
+  /* Premium Container - Light Mode Override */
+  :root:not(.dark) .premium-container {
+    @apply bg-white rounded-3xl;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow:
+      0 10px 40px -10px rgba(0, 0, 0, 0.15),
+      0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  }
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  @apply bg-brand-deep;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-brand-soft rounded-full;
+}
+
+
+/* --- MOBILE OPTIMIZATIONS --- */
+
+@layer utilities {
+
+  /* Prevent iOS Zoom on focus (16px minimum rule) */
+  @media screen and (max-width: 768px) {
+
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Safe Area Insets for iPhone Notches */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .min-h-safe {
+    min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+/* =============================================== */
+/* LIGHT MODE COMPREHENSIVE OVERRIDES             */
+/* =============================================== */
+
+/* Hide ambient light/glow effects in light mode */
+:root:not(.dark) .bg-cyan-500,
+:root:not(.dark) .bg-cyan-400 {
+  opacity: 0 !important;
+}
+
+/* Disable blur effects but DON'T hide elements */
+:root:not(.dark) .backdrop-blur-md,
+:root:not(.dark) .backdrop-blur-sm,
+:root:not(.dark) .backdrop-blur-xl,
+:root:not(.dark) .backdrop-blur {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Fix sidebar in light mode - more contrast */
+:root:not(.dark) aside,
+:root:not(.dark) nav {
+  background-color: #F3F4F6 !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Fix cyan accent lines in light mode */
+:root:not(.dark) .bg-gradient-to-r.from-transparent.via-cyan-400.to-transparent {
+  opacity: 0 !important;
+}
+
+/* Light mode scrollbar */
+:root:not(.dark) .custom-scrollbar::-webkit-scrollbar-track {
+  background-color: #E5E7EB;
+}
+
+:root:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #9CA3AF;
+}
+
+/* Fix button backgrounds in light mode - more visible */
+:root:not(.dark) .bg-black\/20,
+:root:not(.dark) .bg-black\/30,
+:root:not(.dark) .bg-black\/40,
+:root:not(.dark) .bg-black\/50 {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Fix hover states in light mode */
+:root:not(.dark) .hover\:bg-white\/10:hover,
+:root:not(.dark) .hover\:bg-white\/5:hover {
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Kanban column backgrounds in light mode - more distinguishable */
+:root:not(.dark) [class*="bg-opacity-"] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Fix modal/overlay backgrounds in light mode */
+:root:not(.dark) .bg-\[#000000\]\/90 {
+  background-color: rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Card backgrounds in light mode - with subtle shadow */
+:root:not(.dark) .bg-brand-soft {
+  background-color: #FFFFFF !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+:root:not(.dark) .bg-brand-deep {
+  background-color: #E8E8E8 !important;
+}
+
+/* Tabs and pill buttons in light mode - more saturated */
+:root:not(.dark) .bg-brand-gold\/20 {
+  background-color: rgba(153, 101, 21, 0.2) !important;
+}
+
+/* Selected/active items in light mode */
+:root:not(.dark) .bg-brand-gold\/10,
+:root:not(.dark) .bg-brand-gold\/5 {
+  background-color: rgba(153, 101, 21, 0.12) !important;
+}
+
+/* Fix status badges backgrounds - more saturated colors */
+:root:not(.dark) .bg-green-500\/20 {
+  background-color: rgba(22, 163, 74, 0.2) !important;
+}
+
+:root:not(.dark) .bg-yellow-500\/20,
+:root:not(.dark) .bg-amber-500\/20 {
+  background-color: rgba(217, 119, 6, 0.2) !important;
+}
+
+:root:not(.dark) .bg-red-500\/20 {
+  background-color: rgba(220, 38, 38, 0.2) !important;
+}
+
+:root:not(.dark) .bg-blue-500\/20 {
+  background-color: rgba(37, 99, 235, 0.2) !important;
+}
+
+/* Header area fix with better contrast */
+:root:not(.dark) header {
+  background-color: #FFFFFF !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Lead cards in light mode - better visibility */
+:root:not(.dark) .bg-slate-900\/40,
+:root:not(.dark) .bg-slate-950\/40 {
+  background-color: #FFFFFF !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Status stripe colors for light mode - brighter */
+:root:not(.dark) .bg-gradient-to-b.from-blue-500 {
+  background: linear-gradient(to bottom, #2563EB, #1D4ED8) !important;
+}
+
+:root:not(.dark) .bg-gradient-to-b.from-yellow-500 {
+  background: linear-gradient(to bottom, #D97706, #B45309) !important;
+}
+
+:root:not(.dark) .bg-gradient-to-b.from-red-500 {
+  background: linear-gradient(to bottom, #DC2626, #B91C1C) !important;
+}
+
+:root:not(.dark) .bg-gradient-to-b.from-green-500 {
+  background: linear-gradient(to bottom, #16A34A, #15803D) !important;
+}
+
+/* Text colors in light mode - ensure proper contrast */
+:root:not(.dark) .text-white\/10,
+:root:not(.dark) .text-white\/20 {
+  color: rgba(0, 0, 0, 0.4) !important;
+}
+
+:root:not(.dark) .text-white\/30,
+:root:not(.dark) .text-white\/40 {
+  color: rgba(0, 0, 0, 0.55) !important;
+}
+
+:root:not(.dark) .text-white\/50 {
+  color: rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Gold text in light mode - darker for contrast */
+:root:not(.dark) .text-brand-gold,
+:root:not(.dark) .text-brand-gold\/40,
+:root:not(.dark) .text-brand-gold\/50,
+:root:not(.dark) .text-brand-gold\/70 {
+  color: #7C4D0F !important;
+}
+
+/* Emerald/green text in light mode */
+:root:not(.dark) .text-emerald-400,
+:root:not(.dark) .text-emerald-400\/80,
+:root:not(.dark) .text-emerald-500 {
+  color: #047857 !important;
+}
+
+/* Cyan text in light mode */
+:root:not(.dark) .text-cyan-400 {
+  color: #0E7490 !important;
+}
+
+/* =============================================== */
+/* ULTRA AGGRESSIVE LIGHT MODE - NO BLUR/OPACITY  */
+/* =============================================== */
+
+/* Kill ALL backdrop-filter globally in light mode */
+:root:not(.dark) * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Force all semi-transparent backgrounds to solid */
+:root:not(.dark) .bg-opacity-60,
+:root:not(.dark) .bg-opacity-50,
+:root:not(.dark) .bg-opacity-40,
+:root:not(.dark) .bg-opacity-30,
+:root:not(.dark) .bg-opacity-20,
+:root:not(.dark) .bg-opacity-10 {
+  --tw-bg-opacity: 1 !important;
+}
+
+/* Force card backgrounds to pure white */
+:root:not(.dark) [class*="bg-slate-"],
+:root:not(.dark) [class*="bg-brand-"] {
+  background-color: #FFFFFF !important;
+}
+
+/* Force border visibility */
+:root:not(.dark) [class*="border-white"] {
+  border-color: #D1D5DB !important;
+}
+
+/* Clean subtle shadows */
+:root:not(.dark) [class*="shadow-"] {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Force sidebar to be solid gray */
+:root:not(.dark) aside {
+  background-color: #F9FAFB !important;
+  border-right: 1px solid #E5E7EB !important;
+}
+
+/* Force header to be solid white */
+:root:not(.dark) header {
+  background-color: #FFFFFF !important;
+  border-bottom: 1px solid #E5E7EB !important;
+  box-shadow: none !important;
+}
+
+/* Force main content area background */
+:root:not(.dark) main {
+  background-color: #F3F4F6 !important;
+}
+
+/* Lead cards - ensure dark text on white background */
+:root:not(.dark) .group.relative.rounded-xl {
+  background-color: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+}
+
+:root:not(.dark) .group.relative.rounded-xl h3 {
+  color: #111827 !important;
+}
+
+:root:not(.dark) .group.relative.rounded-xl span,
+:root:not(.dark) .group.relative.rounded-xl div {
+  color: #374151;
+}
+
+/* Kanban column containers */
+:root:not(.dark) .bg-white\/5 {
+  background-color: #F9FAFB !important;
+}

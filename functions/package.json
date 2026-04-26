@@ -1,0 +1,25 @@
+{
+    "name": "functions",
+    "description": "Cloud Functions for SmartFlow",
+    "scripts": {
+        "serve": "firebase emulators:start --only functions",
+        "shell": "firebase functions:shell",
+        "start": "npm run shell",
+        "deploy": "firebase deploy --only functions",
+        "logs": "firebase functions:log"
+    },
+    "engines": {
+        "node": "20"
+    },
+    "main": "index.js",
+    "dependencies": {
+        "@types/markdown-it": "^14.1.2",
+        "acorn": "^8.16.0",
+        "cors": "^2.8.5",
+        "firebase-admin": "^11.8.0",
+        "firebase-functions": "^4.3.1",
+        "markdown-it": "^14.1.1",
+        "resend": "^3.1.0"
+    },
+    "private": true
+}

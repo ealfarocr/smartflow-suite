@@ -1,0 +1,98 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isMasterAdmin() {
+      return request.auth != null && (
+        request.auth.token.email == 'publicidadynegociosenlinea@gmail.com' || 
+        request.auth.token.email == 'ealogistica@gmail.com' ||
+        request.auth.token.email == 'adsypublicidad@gmail.com' ||
+        request.auth.token.email == 'soporte@smartflow.com' ||
+        request.auth.token.email == 'admin@smartflow.com'
+      );
+    }
+
+    // ===========================================
+    // EXPLICIT AUTHORIZED ACCESS (White-list approach)
+    // ===========================================
+
+    // 1. Users & Settings
+    match /users/{userId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /settings/{docId} {
+        allow read, write: if isAuthenticated();
+    }
+    
+    // 2. Core CRM Data
+    match /leads/{leadId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /properties/{propertyId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /appointments/{appointmentId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /clients/{clientId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // 3. Sales & Marketing
+    match /orders/{orderId} {
+        allow read, write: if isAuthenticated();
+    }
+    match /campaigns/{campaignId} {
+        allow read, write: if isAuthenticated();
+    }
+
+    // 4. Activity & Logs
+    match /activityLog/{logId} {
+        allow read, write: if isAuthenticated();
+    }
+
+    // 5. Link Bridge Configuration (Master Admin only)
+    match /link_bridge_config/{slug} {
+        allow read: if isMasterAdmin();
+        allow write: if isMasterAdmin();
+    }
+
+    // ===========================================
+    // PUBLIC / SPECIAL ACCESS
+    // ===========================================
+    
+    // Licenses - Public read required for login validation
+    match /licenses/{licenseId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+    
+    // Global Messages - Public read, Master Admin write
+    match /globalMessages/{messageId} {
+      allow read: if true;
+      allow write: if isMasterAdmin();
+    }
+
+    // Trials - Users can only access their own trial document
+    match /trials/{trialId} {
+      allow read: if isAuthenticated() && (request.auth.uid == trialId || isMasterAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == trialId;
+      allow update: if isAuthenticated() && (request.auth.uid == trialId || isMasterAdmin());
+      allow delete: if isMasterAdmin();
+    }
+
+    // ===========================================
+    // FALLBACK (Catch-all)
+    // ===========================================
+    // Useful for new collections not yet explicitly defined
+    match /{document=**} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}

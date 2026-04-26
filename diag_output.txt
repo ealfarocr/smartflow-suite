@@ -1,0 +1,36 @@
+﻿­ƒöì DIAGN├ôSTICO: Company IDs en SmartFlow Suite
+
+================================================================================
+
+­ƒôü COLECCI├ôN: companies
+
+   ­ƒôî ID: sfre_diagnostico_db
+      Nombre: SE├æALES SFRE DIAGNOSTICO
+
+
+­ƒôü COLECCI├ôN: leads (companyIds ├║nicos)
+
+   CompanyId                                         | Leads Count
+   ----------------------------------------------------------------------
+   SIGNATURE_REAL_ESTATE_DB_1766105902190              | 211
+   LOTES_Y_QUINTAS_GUANACASTE_DB_1766081458679         | 8
+   comp_1765931029780_fcj4d                            | 2
+   1j1IVtGl51r6F2R-yS14IaBUI9mBzCgOvdO83EaeeWG0        | 2
+   CM_DB_1766990931492                                 | 2
+   SE_ALES_SFRE_DIAGNOSTICO__DB_1768891604327          | 2
+   1bCISkUR2T8jLZPk_W2Uy7WWjmgn4cMkh                   | 1
+   1hG_boSYOBrmS-b7JoYbi4H8VMkt1br0ZgeZzjzHeWEw        | 1
+   MEXICO_PROPIEDADES_MAIN_DB_V1                       | 1
+   GIGA_REAL_STATE_DB_1768807087661                    | 1
+
+­ƒôü LEADS de WhatsApp (fuente = "WhatsApp Web")
+
+   ÔÜá´©Å No se encontraron leads de WhatsApp
+
+­ƒöÄ B├ÜSQUEDA: IDs relacionados con "LOTES" o "QUINTAS"
+
+   IDs encontrados:
+   Ô£à LOTES_Y_QUINTAS_GUANACASTE_DB_1766081458679 (8 leads)
+
+================================================================================
+Ô£à Diagn├│stico completado
